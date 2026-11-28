@@ -33,7 +33,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Video Converter v<version>".
 $script:AppName     = 'Video Converter'
-$script:AppVersion  = '1.02'
+$script:AppVersion  = '1.03'
 $script:Description = 'PowerShell/WPF tool for checking videos and converting them to play on a chosen TV or device with FFmpeg'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/Video-Converter'
@@ -876,12 +876,30 @@ function Get-VideoName($i) {
     return (Get-CodecName $i.VCodec) + $(if ($i.Bits -gt 8) { " $($i.Bits)-bit" }) + $(if ($i.Hdr) { " $($i.Hdr)" })
 }
 
+function Get-KbpsLabel([double]$Kbps) {
+    <# A bit rate for people: 850 kb/s, 8.5 Mb/s. #>
+    if ($Kbps -ge 1000) { return ('{0:0.#} Mb/s' -f ($Kbps / 1000)) }
+    return ('{0:0} kb/s' -f $Kbps)
+}
+
+function Get-StreamKbps($Stream) {
+    <# A stream's bit rate in kb/s from ffprobe: bit_rate (MP4 and most others) or the BPS tag MKV files carry. 0 when not known. #>
+    $b = 0.0
+    if ([double]::TryParse([string]$Stream.bit_rate, [ref]$b) -and $b -gt 0) { return [int]($b / 1000) }
+    if ($Stream.tags) {
+        foreach ($p in $Stream.tags.PSObject.Properties) {
+            if ($p.Name -match '^BPS(-|$)' -and [double]::TryParse([string]$p.Value, [ref]$b) -and $b -gt 0) { return [int]($b / 1000) }
+        }
+    }
+    return 0
+}
+
 function ConvertFrom-Probe([string]$Path, [string]$Json) {
     <# What's in a video, from ffprobe's JSON. #>
     $j = $Json | ConvertFrom-Json
     $streams = @($j.streams)
     $i = @{ Ext = [IO.Path]::GetExtension($Path).TrimStart('.').ToLowerInvariant(); Bytes = 0; Seconds = 0.0; VIndex = -1; VCodec = ''; Width = 0; Height = 0; Bits = 8; Hdr = ''; DvProfile = 0
-            Transfer = ''; Interlaced = $false; Audio = @(); Subs = @(); Attach = 0 }
+            Transfer = ''; Interlaced = $false; Audio = @(); Subs = @(); Attach = 0; VKbps = 0 }
     try { $i.Bytes = (Get-Item -LiteralPath $Path).Length } catch { $i.Bytes = [double]$j.format.size }
     $i.Seconds = [double]$j.format.duration
     $v = $streams | Where-Object { $_.codec_type -eq 'video' -and -not $_.disposition.attached_pic -and $_.codec_name -notin 'png', 'bmp', 'gif' } | Select-Object -First 1
@@ -900,8 +918,18 @@ function ConvertFrom-Probe([string]$Path, [string]$Json) {
         $i.Interlaced = [string]$v.field_order -in 'tt', 'bb', 'tb', 'bt'
     }
     $i.Audio = @($streams | Where-Object { $_.codec_type -eq 'audio' } | ForEach-Object {
-        @{ Index = [int]$_.index; Codec = [string]$_.codec_name; Profile = [string]$_.profile; Ch = [int]$_.channels; Lang = [string]$_.tags.language; Title = [string]$_.tags.title; Default = ([int]$_.disposition.default -eq 1) }
+        @{ Index = [int]$_.index; Codec = [string]$_.codec_name; Profile = [string]$_.profile; Ch = [int]$_.channels; Lang = [string]$_.tags.language; Title = [string]$_.tags.title; Default = ([int]$_.disposition.default -eq 1); Kbps = (Get-StreamKbps $_) }
     })
+    # The picture's bit rate (for "Same as the source video"): its own, else the whole file's less the sound.
+    if ($v) {
+        $i.VKbps = Get-StreamKbps $v
+        if (-not $i.VKbps) {
+            $all = [double]$j.format.bit_rate / 1000
+            if (-not $all -and $i.Seconds -gt 0) { $all = $i.Bytes * 8 / $i.Seconds / 1000 }
+            $snd = 0; foreach ($a in $i.Audio) { $snd += $(if ($a.Kbps) { $a.Kbps } else { 192 }) }
+            if ($all -gt $snd) { $i.VKbps = [int](($all - $snd) * 0.98) }    # a little off for subtitles and the file's own overhead
+        }
+    }
     $i.Subs = @($streams | Where-Object { $_.codec_type -eq 'subtitle' } | ForEach-Object {
         @{ Index = [int]$_.index; Codec = [string]$_.codec_name; Lang = [string]$_.tags.language; Forced = ([int]$_.disposition.forced -eq 1); Text = ([string]$_.codec_name -in $script:TextSubs) }
     })
@@ -1001,6 +1029,10 @@ function Get-Plan($i, $t) {
     $s = $script:Settings
     $steps = New-Object Collections.Generic.List[string]
     $q = [string]$s.Quality
+    # "Same as the source video": as near the original as it can be. The size is kept, the picture is made at
+    # near-original quality but never at more than the original's bit rate, and sound keeps its own bit rate.
+    $same = $q -eq 'Same'
+    if ($same) { $q = 'Best' }
 
     # File type: keep MP4 or MKV when the target plays that type, else the target's own (unless chosen).
     if ($t.Custom) { $out = $t.Out }
@@ -1034,7 +1066,7 @@ function Get-Plan($i, $t) {
         $newCodec = switch ($s.VideoOut) {
             'hevc'  { if ($hevcOk) { 'hevc' } else { 'h264' } }
             'h264'  { 'h264' }
-            default { if ($hevcOk -and ($big -or $i.Hdr)) { 'hevc' } else { 'h264' } }
+            default { if ($hevcOk -and ($big -or $i.Hdr -or ($same -and $i.Bits -gt 8 -and $t.Hevc10))) { 'hevc' } else { 'h264' } }
         }
         if ($t.Custom) { $newCodec = $s.CustomVideo; if ($newCodec -eq 'hevc' -and -not $script:Can.X265 -and -not ($gpuOn -and [VcGpu]::Hevc)) { $newCodec = 'h264' } }
         # Bigger than the target plays: made smaller, keeping its shape.
@@ -1069,20 +1101,39 @@ function Get-Plan($i, $t) {
         }
         if (-not $gpu -and $newCodec -eq 'hevc' -and -not $script:Can.X265) { $newCodec = 'h264'; $ten = $false; $keepHdr = $false }
         $trc = if ($i.Transfer -eq 'arib-std-b67') { 'arib-std-b67' } else { 'smpte2084' }
+        # Same as the source video: the most the picture may use, from the original's bit rate. H.264 needs about
+        # half as much again as HEVC, VP9 or AV1 for the same picture. 0 when the original's isn't known.
+        $cap = 0
+        if ($same -and $i.VKbps -gt 0) {
+            $cap = [double]$i.VKbps
+            if ($newCodec -eq 'h264' -and $i.VCodec -in 'hevc', 'vp9', 'av1') { $cap *= 1.5 }
+            if ($newRes -ne $res -and $w -gt 0 -and $h -gt 0) { $r = [math]::Min($maxW / $w, $maxH / $h); if ($r -lt 1) { $cap *= $r } }    # made smaller: fewer dots to fill (a quarter of the dots still needs about half the bit rate)
+            if ($newCodec -eq 'h264' -and -not $gpu -and $maxW -le 1920) { $cap = [math]::Min($cap, 50000) }    # H.264 level 4.1's most
+            $cap = [int][math]::Max($cap, 300)
+        }
+        $capArgs = if ($cap) { @('-maxrate', "${cap}k", '-bufsize', "$($cap * 2)k") } else { @() }
         if ($gpu) {
             $cq = if ($newCodec -eq 'hevc') { @{ Best = 21; Balanced = 25; Smaller = 29 }[$q] } else { @{ Best = 19; Balanced = 23; Smaller = 27 }[$q] }
             if (-not $cq) { $cq = 24 }
             $pix = if ($ten) { 'p010le' } else { 'nv12' }
             switch -Wildcard ($gpu) {
-                '*_nvenc' { $vArgs += '-c:v', $gpu, '-preset', 'p5', '-tune', 'hq', '-rc', 'vbr', '-cq', "$cq", '-b:v', '0', '-pix_fmt', $pix }
-                '*_qsv'   { $vArgs += '-c:v', $gpu, '-preset', 'medium', '-global_quality', "$cq", '-pix_fmt', $pix }
-                '*_amf'   { $vArgs += '-c:v', $gpu, '-quality', 'quality', '-rc', 'cqp', '-qp_i', "$cq", '-qp_p', "$cq", '-pix_fmt', $pix; if ($gpu -eq 'h264_amf') { $vArgs += '-qp_b', "$cq" } }
+                '*_nvenc' { $vArgs += '-c:v', $gpu, '-preset', 'p5', '-tune', 'hq', '-rc', 'vbr', '-cq', "$cq", '-b:v', '0', '-pix_fmt', $pix; $vArgs += $capArgs }
+                '*_qsv'   {
+                    # Quick Sync's quality mode ignores a top limit, so Same uses the original's bit rate instead.
+                    if ($cap) { $vArgs += '-c:v', $gpu, '-preset', 'medium', '-b:v', "${cap}k", '-maxrate', "$([int]($cap * 1.5))k", '-bufsize', "$($cap * 2)k", '-pix_fmt', $pix }
+                    else { $vArgs += '-c:v', $gpu, '-preset', 'medium', '-global_quality', "$cq", '-pix_fmt', $pix }
+                }
+                '*_amf'   {
+                    if ($cap) { $vArgs += '-c:v', $gpu, '-quality', 'quality', '-rc', 'vbr_peak', '-b:v', "${cap}k", '-maxrate', "$([int]($cap * 1.5))k", '-bufsize', "$($cap * 2)k", '-pix_fmt', $pix }
+                    else { $vArgs += '-c:v', $gpu, '-quality', 'quality', '-rc', 'cqp', '-qp_i', "$cq", '-qp_p', "$cq", '-pix_fmt', $pix; if ($gpu -eq 'h264_amf') { $vArgs += '-qp_b', "$cq" } }
+                }
             }
             if ($newCodec -eq 'h264') { $vArgs += '-profile:v', 'high' } elseif ($ten) { $vArgs += '-profile:v', 'main10' }
             if ($keepHdr) { $vArgs += '-color_primaries', 'bt2020', '-color_trc', $trc, '-colorspace', 'bt2020nc' }
             if ($newCodec -eq 'hevc' -and $mp4) { $vArgs += '-tag:v', 'hvc1' }
         } elseif ($newCodec -eq 'hevc') {
-            $vArgs += '-c:v', 'libx265', '-preset', 'medium', '-crf', "$crf"
+            $vArgs += '-c:v', 'libx265', '-preset', $(if ($same) { 'slow' } else { 'medium' }), '-crf', "$crf"
+            $vArgs += $capArgs
             $x = 'log-level=error'
             if ($keepHdr) {
                 $vArgs += '-pix_fmt', 'yuv420p10le', '-color_primaries', 'bt2020', '-color_trc', $trc, '-colorspace', 'bt2020nc'
@@ -1094,6 +1145,7 @@ function Get-Plan($i, $t) {
         } else {
             $preset = if ($q -eq 'Best') { 'slow' } else { 'medium' }
             $vArgs += '-c:v', 'libx264', '-preset', $preset, '-crf', "$crf", '-pix_fmt', 'yuv420p', '-profile:v', 'high'
+            $vArgs += $capArgs
             if ($maxW -le 1920) { $vArgs += '-level:v', '4.1' }
         }
         if ($toneMapped) { $vArgs += '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709' }
@@ -1102,7 +1154,10 @@ function Get-Plan($i, $t) {
             $vArgs += '-vf', ($vf -join ',')
         }
         $label = @{ Best = 'best quality'; Balanced = 'balanced quality'; Smaller = 'smaller file' }[$q]
+        if ($same) { $label = if ($cap) { "same as the source video, up to $(Get-KbpsLabel $cap)" } else { "same as the source video (its bit rate isn't known, so best quality)" } }
         $steps.Add("Picture: $(Get-VideoName $i) $res $script:Arrow $(Get-CodecName $newCodec)$(if ($keepHdr) { " $($i.Hdr -replace 'Dolby Vision','HDR10')" }) $newRes ($label$(if ($gpu) { ', on the graphics card' }))")
+        if ($same -and $newRes -ne $res) { $steps.Add("Made smaller than the original: the chosen TV or device can't play a picture this big") }
+        if ($same -and $i.Bits -gt 8 -and -not $ten -and -not $toneMapped) { $steps.Add("$($i.Bits)-bit colour becomes 8-bit: $(if ($newCodec -eq 'h264') { 'H.264' } else { 'this target' }) can't keep it") }
         if ($i.Hdr -and -not $keepHdr) {
             if ($toneMapped) { $steps.Add("$($i.Hdr) turned into normal colours (SDR), so it doesn't look washed out") }
             else { $steps.Add("$($i.Hdr) can't be turned into normal colours by this FFmpeg (it has no zscale filter), so colours may look washed out") }
@@ -1132,6 +1187,11 @@ function Get-Plan($i, $t) {
             } elseif ($outCh -gt 2) { @{ Best = '512k'; Balanced = '384k'; Smaller = '256k' }[$q] }
             elseif ($outCh -eq 1) { @{ Best = '128k'; Balanced = '96k'; Smaller = '80k' }[$q] }
             else { @{ Best = '256k'; Balanced = '192k'; Smaller = '128k' }[$q] }
+            # Same as the source video: the track's own bit rate, kept between a sensible least and the Best rate.
+            if ($same -and $a.Kbps -gt 0) {
+                $least = if ($outCh -gt 2) { 256 } elseif ($outCh -eq 1) { 64 } else { 128 }
+                $rate = "$([int][math]::Min([int]$rate.TrimEnd('k'), [math]::Max($least, $a.Kbps)))k"
+            }
             $aArgs += "-c:a:$n", $codec, "-b:a:$n", $rate
             if ($outCh -ne $ch) { $aArgs += "-ac:a:$n", "$outCh" }
             $steps.Add("Sound: $(Get-SoundName $a)$lang $script:Arrow $(Get-CodecName $codec) $(Get-ChannelLabel $outCh)")
@@ -1209,7 +1269,7 @@ The right-hand side shows a picture from the video, what's in it (picture, sound
 Convert does every video that needs it, one after another. Each shows its progress, and the bar at the bottom shows how far the whole list has got and about how long is left. Pause stops for a while (your PC is then free for other things) and Resume carries on. Stop ends it: the video being converted is left unfinished and its part-made file is deleted. While converting, the PC isn't allowed to go to sleep. Each new file is checked when it's done (it must be as long as the original), and only then is anything else done.
 
 QUALITY
-Best: the nearest to the original, bigger files. Balanced: what most people use, hard to tell from the original. Smaller: smaller files, a little softer. Only matters when the picture or sound is converted.
+Best: the nearest to the original, bigger files. Balanced: what most people use, hard to tell from the original. Smaller: smaller files, a little softer. Same as the source video: keeps the original's size (unless the TV or device can't play it that big) and matches its quality as closely as it can: the picture is made at best quality but never uses more than the original's bit rate (half as much again when HEVC, VP9 or AV1 becomes H.264, which needs more), so the new file is about the original's size or smaller. Sound keeps its own bit rate, and 10-bit colour stays 10-bit when the target plays HEVC 10-bit. It works on the processor (CPU) and the graphics card alike; on the processor it takes a little longer than Best. Quality only matters when the picture or sound is converted; a picture that already plays is always copied untouched.
 
 FILE TYPE
 "Keep MP4 or MKV when it plays" changes the file type only when it must, so an MKV with sound the TV can't play stays an MKV (keeping every subtitle) with the sound converted. MP4 or MKV makes every new file that type. MP4 plays on more things; MKV can hold every kind of subtitle, including picture ones (PGS and VobSub) that MP4 can't.
@@ -1446,6 +1506,7 @@ STYLES
               <ComboBoxItem Tag="Best" Content="Best (bigger files)"/>
               <ComboBoxItem Tag="Balanced" Content="Balanced"/>
               <ComboBoxItem Tag="Smaller" Content="Smaller files"/>
+              <ComboBoxItem Tag="Same" Content="Same as the source video"/>
             </ComboBox>
             <StackPanel x:Name="PanelFormat">
               <TextBlock Text="File type" Style="{StaticResource Label}"/>

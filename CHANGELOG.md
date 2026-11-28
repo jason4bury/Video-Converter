@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.03] - 2026-11-28
+
+### Added
+- Quality: Same as the source video. Keeps the original's size (unless the TV or device can't play it that big) and matches its quality as closely as it can: the picture is made at best quality but never uses more than the original's bit rate (allowing more when HEVC, VP9 or AV1 becomes H.264), sound keeps its own bit rate, and 10-bit colour stays 10-bit where the target plays HEVC 10-bit. Works on the processor (CPU) and the graphics card.
+- What converting will do shows the bit rate used, and says when a picture is made smaller or 10-bit colour becomes 8-bit.
+
 ## [1.02] - 2026-11-26
 
 ### Fixed

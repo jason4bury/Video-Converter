@@ -6,7 +6,7 @@
 
 Check which videos will play on your TV, phone or media server, and convert only the ones that won't.
 
-![Version](https://img.shields.io/badge/version-v1.02-blue) ![Platform](https://img.shields.io/badge/platform-Windows-0078D6) ![PowerShell](https://img.shields.io/badge/PowerShell-5.1-5391FE) ![Licence](https://img.shields.io/badge/licence-MIT-green) ![Last commit](https://img.shields.io/github/last-commit/jason4bury/Video-Converter)
+![Version](https://img.shields.io/badge/version-v1.03-blue) ![Platform](https://img.shields.io/badge/platform-Windows-0078D6) ![PowerShell](https://img.shields.io/badge/PowerShell-5.1-5391FE) ![Licence](https://img.shields.io/badge/licence-MIT-green) ![Last commit](https://img.shields.io/github/last-commit/jason4bury/Video-Converter)
 
 ## ✨ Features
 
@@ -24,7 +24,7 @@ Video Converter is a PowerShell/WPF tool that uses FFmpeg to check your videos a
 - **Utilities** for one video, each saving a new file and leaving the original alone: remove sound or subtitle tracks and pick the main sound, trim, make a GIF or a small clip, fix sound that's out of step, split into parts (by time or chapters), shrink under a size for sharing, save the sound (as it is or MP3), the subtitles or a still picture, make a contact sheet (shown to you first, then saved where you choose), clean up old tapes and DVDs for a big TV, add a cover and title, make quiet sound louder, turn a sideways video and remove tags.
 - **More, for the whole list**: join videos (in seconds when they match), find duplicates with the best copy first, stats (with the space saved over time), a report for Excel (CSV) or as a web page, save and reopen the list (the app itself always starts with an empty list), and convert at a set time.
 - **When it's done**: copy or move each finished video to a folder (your NAS films share, say), a Windows notification and sound, and sleep or shut down when the whole list is done (with 60 seconds to cancel).
-- **Choices**: quality Best, Balanced or Smaller files; save next to the original or in a folder you choose; keep the originals or send them to the Recycle Bin.
+- **Choices**: quality Best, Balanced, Smaller files or Same as the source video (keeps the size and matches the original's quality and bit rate, on the processor or the graphics card); save next to the original or in a folder you choose; keep the originals or send them to the Recycle Bin.
 - Light, Dark or the same as Windows, Help and About.
 
 ## 🖼️ Screenshots
@@ -43,7 +43,7 @@ Video Converter is a PowerShell/WPF tool that uses FFmpeg to check your videos a
 
 ## 📦 Installation
 
-1. Download `Video-Converter-v1.02.zip` from the [latest release](../../releases/latest) and unzip it wherever you like to keep it.
+1. Download `Video-Converter-v1.03.zip` from the [latest release](../../releases/latest) and unzip it wherever you like to keep it.
 2. Double-click **Video Converter.cmd** in the unzipped folder. It makes a **Video Converter** shortcut there and in the Start menu, and starts the tool. From then on, use the shortcut, the Start menu or a pinned taskbar button.
 
 Nothing is installed and no Windows settings are changed. The shortcut runs the script with PowerShell's execution policy bypassed for that run only.
