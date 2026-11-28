@@ -33,7 +33,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Video Converter v<version>".
 $script:AppName     = 'Video Converter'
-$script:AppVersion  = '1.03'
+$script:AppVersion  = '1.04'
 $script:Description = 'PowerShell/WPF tool for checking videos and converting them to play on a chosen TV or device with FFmpeg'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/Video-Converter'
@@ -1295,9 +1295,10 @@ WHERE THE NEW FILES GO
 THE ORIGINALS
 "Keep the originals" leaves them where they are. "Send them to the Recycle Bin" does that once the new file has been made and checked, and then gives the new file the original's name if it had to use "(converted)". You can get them back from the Recycle Bin.
 
-UTILITIES
-Click a video, then Utilities... for other things it can do to that one video. Each saves a new file named after the original with what was done in brackets, such as "Film (trimmed).mkv", where the new videos go (next to the original, or your chosen folder); the original is never changed. New videos made here are added to the list, so they're checked too.
+THIS VIDEO (UTILITIES)
+Click a video, then This video... (beside its preview) for other things it can do to that one video. Each saves a new file named after the original with what was done in brackets, such as "Film (trimmed).mkv", where the new videos go (next to the original, or your chosen folder); the original is never changed. New videos made here are added to the list, so they're checked too.
 - Sound and subtitle tracks: untick the tracks you don't want (a language you never use, a commentary) and pick the main sound track, then Save a copy with these tracks. Nothing is converted, so it takes seconds.
+- Remove the sound: saves a copy with no sound at all (no audio). The picture, subtitles and chapters are kept, and nothing is converted, so it takes seconds.
 - Trim: keep only the part between two times (hours:minutes:seconds). Nothing is converted, so the cut is at the nearest key frame and may start a second or two early.
 - Save the sound: one sound track as an audio file, as it is (an AAC track becomes .m4a, Dolby Digital .ac3 and so on), or tick As MP3.
 - Save the subtitles as files: text subtitles as .srt files, PGS ones as .sup files.
@@ -1314,7 +1315,8 @@ Click a video, then Utilities... for other things it can do to that one video. E
 - Cover and title: a copy with a cover picture (JPG or PNG) and a title inside it, which Plex, Jellyfin, Emby, Windows and many TVs show.
 Stop ends one early and deletes its part-made file.
 
-MORE (FOR THE WHOLE LIST)
+WHOLE LIST (MORE)
+Whole list... (at the top, beside Add videos...) does things with the whole list:
 - Join the selected videos: select two or more in the list (Ctrl+click), and they're joined in name order, so Part 1 comes before Part 2. When they're all the same kind they're joined as they are in seconds; otherwise they're converted to one H.264 MP4 the size of the first.
 - Find duplicates: the same film more than once in the list (by name, leaving out words such as 1080p, x265 or BluRay, or by having the same length), best copy first. Nothing is deleted: Select the extra copies picks them in the list.
 - Stats: what's in the list (picture and sound formats, sizes, file types, the biggest videos, how many play), and everything converted so far, with the space saved.
@@ -1387,13 +1389,13 @@ STYLES
     </Border>
     <ProgressBar x:Name="Progress" DockPanel.Dock="Bottom" Height="4" Foreground="{Accent}" Background="{Line}" BorderThickness="0" Visibility="Hidden" Maximum="100"/>
     <Grid Margin="18,16,18,14">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="460"/></Grid.ColumnDefinitions>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="2*" MinWidth="460" MaxWidth="960"/></Grid.ColumnDefinitions>
 
       <!-- Left: the videos -->
       <DockPanel>
         <DockPanel DockPanel.Dock="Top">
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-            <Button x:Name="BtnMore" Content="More..." ToolTip="Join, find duplicates, stats, reports, save or open the list, convert at a set time"/>
+            <Button x:Name="BtnMore" Content="Whole list..." ToolTip="Join, find duplicates, stats, reports, save or open the list, convert at a set time"/>
             <Button x:Name="BtnAddFiles" Content="Add videos..."/>
             <Button x:Name="BtnAddFolder" Content="Add folder..."/>
             <Button x:Name="BtnConvert" Content="Convert" Style="{StaticResource Accent}" MinWidth="120" Margin="0" IsEnabled="False"/>
@@ -1462,7 +1464,7 @@ STYLES
         <ScrollViewer VerticalScrollBarVisibility="Auto">
           <StackPanel Margin="18,14,18,18">
             <TextBlock Text="Preview" Style="{StaticResource Head}" Margin="0,0,0,8"/>
-            <Border Background="{Shade}" CornerRadius="6" Height="236" ClipToBounds="True">
+            <Border x:Name="PrvBox" Background="{Shade}" CornerRadius="6" Height="236" ClipToBounds="True">
               <Grid>
                 <TextBlock x:Name="TxtNoPicture" Text="Click a video to see it here" Foreground="#B8B0AA" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" Margin="20"/>
                 <Image x:Name="ImgPreview" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
@@ -1470,12 +1472,12 @@ STYLES
             </Border>
             <TextBlock x:Name="TxtPrvName" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,10,0,0"/>
             <TextBlock x:Name="TxtPrvFacts" Foreground="{Soft}" FontSize="13" TextWrapping="Wrap" LineHeight="19" Margin="0,4,0,0"/>
-            <WrapPanel Margin="0,10,0,0">
-              <Button x:Name="BtnPlay" Content="Play" IsEnabled="False" Margin="0,0,8,6"/>
-              <Button x:Name="BtnSample" Content="Try 20 seconds" IsEnabled="False" Margin="0,0,8,6" ToolTip="Convert 20 seconds from the middle with your choices below, and play it"/>
-              <Button x:Name="BtnFolder" Content="Open folder" IsEnabled="False" Margin="0,0,8,6"/>
-              <Button x:Name="BtnUtils" Content="Utilities..." IsEnabled="False" Margin="0,0,0,6" ToolTip="Remove sound or subtitle tracks, trim, save the sound, subtitles or a picture, make it louder, turn it, remove tags"/>
-            </WrapPanel>
+            <UniformGrid Columns="2" Margin="0,10,0,0">
+              <Button x:Name="BtnPlay" Content="Play" IsEnabled="False" Margin="0,0,4,8"/>
+              <Button x:Name="BtnFolder" Content="Open folder" IsEnabled="False" Margin="4,0,0,8"/>
+              <Button x:Name="BtnSample" Content="Try 20 seconds" IsEnabled="False" Margin="0,0,4,0" ToolTip="Convert 20 seconds from the middle with your choices below, and play it"/>
+              <Button x:Name="BtnUtils" Content="This video..." IsEnabled="False" Margin="4,0,0,0" ToolTip="Remove sound or subtitle tracks, trim, save the sound, subtitles or a picture, make it louder, turn it, remove tags"/>
+            </UniformGrid>
             <TextBlock x:Name="TxtVerdict" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,0"/>
             <TextBlock x:Name="TxtReasons" TextWrapping="Wrap" LineHeight="19" FontSize="13" Margin="0,4,0,0"/>
             <TextBlock x:Name="TxtStepsHead" Text="What converting will do" FontWeight="SemiBold" Margin="0,12,0,0" Visibility="Collapsed"/>
@@ -1764,10 +1766,11 @@ function Show-Preview {
     if (-not $it) {
         $ui.ImgPreview.Source = $null; $ui.TxtNoPicture.Text = 'Click a video to see it here'; $ui.TxtNoPicture.Visibility = 'Visible'
         foreach ($n in 'TxtPrvName', 'TxtPrvFacts', 'TxtVerdict', 'TxtReasons', 'TxtSteps') { $ui[$n].Text = '' }
+        $ui.TxtPrvName.Visibility = 'Collapsed'; $ui.TxtPrvFacts.Visibility = 'Collapsed'
         $ui.TxtStepsHead.Visibility = 'Collapsed'
         return
     }
-    $ui.TxtPrvName.Text = $it.Name
+    $ui.TxtPrvName.Text = $it.Name; $ui.TxtPrvName.Visibility = 'Visible'; $ui.TxtPrvFacts.Visibility = 'Visible'
     $i = $it.Info
     # Facts: picture, each sound track and the subtitles
     if ($i -and $i.VCodec) {
@@ -2276,6 +2279,13 @@ STYLES
         </Border>
         <Border Background="{Card}" BorderBrush="{Line}" BorderThickness="1" CornerRadius="8" Padding="16,4,16,14" Margin="0,12,0,0">
           <StackPanel>
+            <TextBlock Text="Remove the sound" Style="{StaticResource Head}" Margin="0,10,0,2"/>
+            <TextBlock Foreground="{Soft}" FontSize="12" TextWrapping="Wrap" Text="Saves a copy with no sound at all (no audio). The picture, subtitles and chapters are kept. Nothing is converted, so it takes seconds."/>
+            <Button x:Name="UNoSoundGo" Content="Remove the sound" HorizontalAlignment="Left" Margin="0,12,0,0"/>
+          </StackPanel>
+        </Border>
+        <Border Background="{Card}" BorderBrush="{Line}" BorderThickness="1" CornerRadius="8" Padding="16,4,16,14" Margin="0,12,0,0">
+          <StackPanel>
             <TextBlock Text="Trim" Style="{StaticResource Head}" Margin="0,10,0,2"/>
             <TextBlock Foreground="{Soft}" FontSize="12" TextWrapping="Wrap" Text="Keep only the part between two times (hours:minutes:seconds). Nothing is converted, so the cut is at the nearest key frame and may start a second or two early."/>
             <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
@@ -2411,9 +2421,9 @@ STYLES
 '@.Replace('STYLES', $script:Styles)
     $w = New-XamlWindow $x $script:Window
     if ($script:Zoom -gt 1.01) { $w.Content.LayoutTransform = New-Object Windows.Media.ScaleTransform $script:Zoom, $script:Zoom; $w.Width *= $script:Zoom; $w.Height = [math]::Min($w.Height * $script:Zoom, [Windows.SystemParameters]::WorkArea.Height * 0.92) }
-    $w.Title = "Utilities - $($it.Name)"
+    $w.Title = "This video - $($it.Name)"
     $u = @{}
-    foreach ($n in 'UName', 'UFacts', 'UOpen', 'UCancel', 'UClose', 'UStatus', 'UProgress', 'UBody', 'UTracks', 'UMainLabel', 'UMain', 'UTracksGo', 'UFrom', 'UTo', 'UTrimGo',
+    foreach ($n in 'UName', 'UFacts', 'UOpen', 'UCancel', 'UClose', 'UStatus', 'UProgress', 'UBody', 'UTracks', 'UMainLabel', 'UMain', 'UTracksGo', 'UNoSoundGo', 'UFrom', 'UTo', 'UTrimGo',
                    'USoundGo', 'UMp3', 'USound', 'USubsGo', 'UPicGo', 'UPicAt', 'ULoudGo', 'UTurnGo', 'UTurn', 'UTurnNote', 'UTagsGo', 'UGifGo', 'UClipGo', 'USync', 'USyncDir', 'USyncGo', 'USplitBy', 'USplitChapters', 'USplitMins', 'USplitMinsLabel', 'USplitGo',
                    'USize', 'UShrinkGo', 'UGrid', 'USheetGo', 'UTapeGo', 'UTapeNote', 'UTitle', 'UCoverPick', 'UCoverName', 'UCoverGo') { $u[$n] = $w.FindName($n) }
     $script:U = @{ W = $w; C = $u; Item = $it; Job = $null; Outs = @(); Secs = 0.0 }
@@ -2452,6 +2462,7 @@ STYLES
         foreach ($ci in $u.UMain.Items) { if ($ci.Tag -eq $main.Index) { $u.UMain.SelectedItem = $ci } }
         foreach ($ci in $u.USound.Items) { if ($ci.Tag -eq $main.Index) { $u.USound.SelectedItem = $ci } }
     } else {
+        $u.UNoSoundGo.IsEnabled = $false; $u.UNoSoundGo.ToolTip = 'It has no sound already'
         $u.UMain.IsEnabled = $false; $u.USound.IsEnabled = $false; $u.USoundGo.IsEnabled = $false; $u.ULoudGo.IsEnabled = $false; $u.UMp3.IsEnabled = $false
     }
     if ($i.Audio.Count -lt 2) { $u.UMainLabel.Visibility = 'Collapsed'; $u.UMain.Visibility = 'Collapsed' }
@@ -2462,6 +2473,7 @@ STYLES
     if (-not (Test-DisplayRotation)) { $u.UTurnNote.Text = 'Sideways or upside-down video. This FFmpeg is older than version 6, so the picture is converted to turn it.' }
 
     $u.UTracksGo.Add_Click({ Invoke-Safely { Start-Utility 'Tracks' } })
+    $u.UNoSoundGo.Add_Click({ Invoke-Safely { Start-Utility 'NoSound' } })
     $u.UTrimGo.Add_Click({ Invoke-Safely { Start-Utility 'Trim' } })
     $u.USoundGo.Add_Click({ Invoke-Safely { Start-Utility 'Sound' } })
     $u.USubsGo.Add_Click({ Invoke-Safely { Start-Utility 'Subs' } })
@@ -2535,6 +2547,14 @@ function Start-Utility([string]$What) {
             $o = Get-UtilOutPath $it 'tracks' $keepExt
             $ffArgs = $pre + @('-i', $it.Path) + (Get-KeepArgs $i $a $s $main $keepExt) + $post + @($o)
             $outs = @($o); $label = 'Saving a copy with the tracks you picked'
+        }
+        'NoSound' {
+            # Every sound track left out; the picture, subtitles and chapters copied untouched.
+            if (-not $allA.Count) { [void](Show-AppMessage 'This video has no sound already.' -Owner $U.W); return }
+            if ($ext -eq 'webm' -or $ext -eq 'avi') { $keepExt = 'mkv' }
+            $o = Get-UtilOutPath $it 'no sound' $keepExt
+            $ffArgs = $pre + @('-i', $it.Path) + (Get-KeepArgs $i @() $allS -1 $keepExt) + $post + @($o)
+            $outs = @($o); $label = 'Saving a copy with no sound'
         }
         'Trim' {
             $from = Get-TimeSeconds $c.UFrom.Text; $to = Get-TimeSeconds $c.UTo.Text
@@ -3027,7 +3047,7 @@ function Show-Join {
 function Get-PlainTitle([string]$Name) {
     <# A film's name with the quality words, brackets and punctuation taken out, to spot the same film twice. #>
     $n = [IO.Path]::GetFileNameWithoutExtension($Name).ToLowerInvariant()
-    $n = $n -replace '\((converted|tracks|louder|turned|no tags|with cover|sound (later|earlier)[^)]*)\)', ' '    # copies of the same film; trimmed, joined and parts aren't
+    $n = $n -replace '\((converted|tracks|no sound|louder|turned|no tags|with cover|sound (later|earlier)[^)]*)\)', ' '    # copies of the same film; trimmed, joined and parts aren't
     $n = $n -replace '[\._\-\[\]\(\)\{\}]', ' '
     $n = $n -replace '\b(2160p|1080p|1080i|720p|576p|480p|4k|uhd|hd|sd|x264|x265|h264|h265|hevc|avc|xvid|divx|av1|vp9|10bit|8bit|hdr|hdr10|dv|bluray|blu ray|bdrip|brrip|webrip|web dl|web|dvdrip|dvd|remux|aac|ac3|dts|truehd|atmos|5 1|7 1|proper|repack|extended|remastered|copy)\b', ' '
     return (($n -replace '\s+', ' ').Trim())
@@ -3474,7 +3494,7 @@ try {
     foreach ($n in 'BtnPause', 'BtnStop', 'BtnLook', 'BtnHelp', 'BtnAbout', 'TxtStatus', 'Progress', 'BtnAddFiles', 'BtnAddFolder', 'BtnConvert', 'TxtSummary',
                    'CmbTarget', 'TxtTargetNote', 'PanelNoFfmpeg', 'BtnInstall', 'BtnFindFfmpeg', 'BtnLookAgain', 'BtnRemove', 'BtnClear',
                    'PillAll', 'PillNeeds', 'PillPlays', 'PillDone', 'PanelEmpty', 'TxtEmpty', 'LstVideos',
-                   'TxtNoPicture', 'ImgPreview', 'TxtPrvName', 'TxtPrvFacts', 'BtnPlay', 'BtnSample', 'BtnFolder', 'BtnUtils', 'TxtVerdict', 'TxtReasons', 'TxtStepsHead', 'TxtSteps',
+                   'TxtNoPicture', 'ImgPreview', 'PrvBox', 'TxtPrvName', 'TxtPrvFacts', 'BtnPlay', 'BtnSample', 'BtnFolder', 'BtnUtils', 'TxtVerdict', 'TxtReasons', 'TxtStepsHead', 'TxtSteps',
                    'PanelCustom', 'CmbCType', 'CmbCVideo', 'CmbCSound', 'CmbCSize', 'CmbQuality', 'PanelFormat', 'CmbFileType', 'CmbVideo', 'CmbSave', 'PanelOut', 'BtnOut', 'TxtOut',
                    'CmbOriginals', 'ChkSrt', 'ChkGpu', 'TxtGpu', 'BtnFfmpeg', 'TxtFfmpeg', 'BtnMore', 'CmbSend', 'PanelSend', 'BtnSend', 'TxtSend', 'CmbWhenDone', 'ChkNotify') { $ui[$n] = $window.FindName($n) }
     $script:UI = $ui
@@ -3572,6 +3592,8 @@ try {
     $ui.BtnFolder.Add_Click({ Invoke-Safely { $it = $ui.LstVideos.SelectedItem; if ($it) { $f = if ($it.State -eq 'Done' -and $it.OutPath -and (Test-Path -LiteralPath $it.OutPath)) { $it.OutPath } else { $it.Path }; Start-Process -FilePath 'explorer.exe' -ArgumentList "/select,`"$f`"" } } })
     $ui.BtnSample.Add_Click({ Invoke-Safely { Start-Sample } })
     $ui.BtnUtils.Add_Click({ Invoke-Safely { Show-Utilities } })
+    # The preview picture keeps the shape of a widescreen video (16:9) however wide that side is.
+    $ui.PrvBox.Add_SizeChanged({ param($s, $e) if ($e.WidthChanged -and $s.ActualWidth -gt 0) { $s.Height = [math]::Round($s.ActualWidth * 9 / 16) } })
     $ui.BtnConvert.Add_Click({ Invoke-Safely { Start-Convert } })
     $ui.BtnPause.Add_Click({ Invoke-Safely { Switch-Pause } })
     $ui.BtnStop.Add_Click({ Invoke-Safely { [void](Request-Stop) } })

@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.04] - 2026-11-28
+
+### Added
+- Utilities: a Remove the sound box. Saves a copy of the video with no sound at all in seconds (nothing is converted); the picture, subtitles and chapters are kept. It is named after the original with (no sound).
+
+### Changed
+- Clearer button names: Utilities... is now This video... (things to do to the video you clicked) and More... is now Whole list... (join, duplicates, stats, reports, save or open the list, convert at a set time).
+- The four buttons under the preview (Play, Open folder, Try 20 seconds, This video...) sit in two even rows instead of one button on its own.
+- The preview side grows with the window (two-fifths of it, up to 960 wide) and the preview picture keeps a widescreen shape, so it is much bigger on a large or maximised window.
+
 ## [1.03] - 2026-11-28
 
 ### Added
