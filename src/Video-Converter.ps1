@@ -33,7 +33,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Video Converter v<version>".
 $script:AppName     = 'Video Converter'
-$script:AppVersion  = '1.04'
+$script:AppVersion  = '1.05'
 $script:Description = 'PowerShell/WPF tool for checking videos and converting them to play on a chosen TV or device with FFmpeg'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/Video-Converter'
@@ -106,7 +106,11 @@ function Get-ImageFromFile {
         return $img
     } catch { return $null }
 }
-function Get-AssetImage([string]$Name) { return (Get-ImageFromFile (Join-Path $script:AssetsDir $Name)) }
+function Get-AssetImage([string]$Name) {
+    $path = Join-Path $script:AssetsDir $Name
+    if ($Name -like '*.ico' -and (Test-Path -LiteralPath $path)) { return [Windows.Media.Imaging.BitmapFrame]::Create((New-Object IO.MemoryStream (, [IO.File]::ReadAllBytes($path))), 'None', 'OnLoad') }   # every size of the .ico, so the taskbar and title bar get a sharp, full-size icon
+    return (Get-ImageFromFile $path)
+}
 
 function Format-Size([double]$Bytes) {
     if ($Bytes -ge 1TB) { return '{0:N2} TB' -f ($Bytes / 1TB) }
