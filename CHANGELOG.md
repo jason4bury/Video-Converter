@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.07] - 2026-12-21
+
+### Added
+- Convert anyway: a video that should already play on your TV can now be converted all the same, for example to turn a WMV into an MP4. Click it and press Convert anyway under the reasons on the right, then Convert as usual. The file type changes as set under File type; when it would stay the same type the picture is converted too, so the new file is never just a copy. Leave it as it is changes your mind.
+- Whole list... has Convert anyway for every video that plays, and Leave the convert anyway ones as they are to undo it.
+
 ## [1.06] - 2026-12-13
 
 ### Changed

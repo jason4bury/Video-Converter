@@ -6,7 +6,7 @@
 
 Check which videos will play on your TV, phone or media server, and convert only the ones that won't.
 
-![Version](https://img.shields.io/badge/version-v1.06-blue) ![Platform](https://img.shields.io/badge/platform-Windows-0078D6) ![PowerShell](https://img.shields.io/badge/PowerShell-5.1-5391FE) ![Licence](https://img.shields.io/badge/licence-MIT-green) ![Last commit](https://img.shields.io/github/last-commit/jason4bury/Video-Converter)
+![Version](https://img.shields.io/badge/version-v1.07-blue) ![Platform](https://img.shields.io/badge/platform-Windows-0078D6) ![PowerShell](https://img.shields.io/badge/PowerShell-5.1-5391FE) ![Licence](https://img.shields.io/badge/licence-MIT-green) ![Last commit](https://img.shields.io/github/last-commit/jason4bury/Video-Converter)
 
 ## ✨ Features
 
@@ -18,6 +18,7 @@ Video Converter is a PowerShell/WPF tool that uses FFmpeg to check your videos a
 - **Keeps what matters**: every sound track and its language, subtitles (text ones in MP4 and MKV, picture ones in MKV), chapters and titles. Text subtitles can also be saved as `.srt` files beside the video, and subtitle files already beside the original go with it.
 - **HDR done right**: HDR10 and HLG stay HDR on TVs that show it; for phones, older TVs and Plex direct play the picture is turned into normal colours so it doesn't look washed out. Interlaced video is made smooth.
 - **Preview**: a picture from the video, everything in it (picture, each sound track, subtitles), why it won't play and exactly what converting will do. **Try 20 seconds** converts a short piece with your choices and plays it, and tells you about how big the whole file will be.
+- **Convert anyway**: a video that already plays can still be converted with your choices, to change its file type (WMV to MP4, say). One at a time from the preview, or every video that plays from **Whole list...**.
 - **Batch converting** with progress for each video and the whole list, time left, **Pause**/**Resume** and **Stop**, and a taskbar progress bar. The PC isn't allowed to sleep while it works.
 - **Safe**: originals are never changed. Each new file is checked (it must be as long as the original) before anything else happens, and originals go to the Recycle Bin only if you choose that.
 - **Graphics card encoding**: when a picture has to be converted it uses an NVIDIA (NVENC), Intel (Quick Sync) or AMD (AMF) encoder if one works on the PC (each is test-run when the app starts), which is several times faster. Without one it uses the processor, and if the card ever fails on a video that video is done again on the processor by itself.
@@ -43,7 +44,7 @@ Video Converter is a PowerShell/WPF tool that uses FFmpeg to check your videos a
 
 ## 📦 Installation
 
-1. Download `Video-Converter-v1.06.zip` from the [latest release](../../releases/latest) and unzip it wherever you like to keep it.
+1. Download `Video-Converter-v1.07.zip` from the [latest release](../../releases/latest) and unzip it wherever you like to keep it.
 2. Double-click **Video Converter.cmd** in the unzipped folder. It makes a **Video Converter** shortcut there and in the Start menu, and starts the tool. From then on, use the shortcut, the Start menu or a pinned taskbar button.
 
 Nothing is installed and no Windows settings are changed. The shortcut runs the script with PowerShell's execution policy bypassed for that run only.
@@ -69,7 +70,7 @@ Double-click **Build.cmd** in the repo folder. It reads `build.json`, checks eve
 
 | Mark | Meaning |
 | --- | --- |
-| Plays | Should play as it is. Nothing to do. |
+| Plays | Should play as it is. Nothing to do, unless you press **Convert anyway** (to change a WMV into an MP4, say). |
 | Quick fix | Only the file type changes (the same picture and sound in a new file). Takes seconds. |
 | Sound fix | The picture is copied untouched and only the sound is converted. |
 | Convert | The picture has to be converted too. Takes a while, longer for 4K. |

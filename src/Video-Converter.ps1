@@ -33,7 +33,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Video Converter v<version>".
 $script:AppName     = 'Video Converter'
-$script:AppVersion  = '1.06'
+$script:AppVersion  = '1.07'
 $script:Description = 'PowerShell/WPF tool for checking videos and converting them to play on a chosen TV or device with FFmpeg'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/Video-Converter'
@@ -675,6 +675,7 @@ public class VcItem : INotifyPropertyChanged {
     public string State = "";              // Checking, Plays, Needs, Done, Failed, Error
     public string OutPath = "";            // the converted file
     public object Verdict;                 // whether it plays as it is (a PowerShell hashtable)
+    public bool Anyway;                    // plays as it is, but converted anyway (Convert anyway)
 }
 
 // ffprobe on many files, four at a time. Folders are searched (all the folders inside them too)
@@ -1181,7 +1182,9 @@ function Join-Args([string[]]$List) {
     return (@($List | ForEach-Object { if ($_ -eq '' -or $_ -match '[\s"]') { '"' + $_.Replace('"', '\"') + '"' } else { $_ } }) -join ' ')
 }
 
-function Get-Plan($i, $t) {
+function Get-Plan($i, $t, [switch]$Anyway) {
+    # Anyway: it plays as it is, but is to be converted all the same. The file type changes as chosen; when it would
+    # stay the same type, the picture is converted too, so the new file is never a plain copy of the old one.
     $s = $script:Settings
     $steps = New-Object Collections.Generic.List[string]
     $q = [string]$s.Quality
@@ -1208,7 +1211,7 @@ function Get-Plan($i, $t) {
     $vArgs = @(); $vf = @()
     $why = Test-PictureOk $i $t $out
     $typeOk = (Get-LinesFor $t $out $i.VCodec).Count -gt 0
-    $encode = [bool]$why -or -not $typeOk
+    $encode = [bool]$why -or -not $typeOk -or ($Anyway -and $out -eq $i.Ext)
     $res = Get-ResLabel $i.Width $i.Height
     $newCodec = $i.VCodec
     if (-not $encode) {
@@ -1411,12 +1414,15 @@ FFmpeg, which is free. If it isn't found, the app shows how to get it: press Ins
 
 2. ADD VIDEOS
 Drop videos or whole folders onto the window, or use Add videos... and Add folder... (every folder inside it is searched too). Each video is checked with ffprobe and marked:
-- Plays: it should play as it is. Nothing to do.
+- Plays: it should play as it is. Nothing to do, unless you want it converted all the same (see Convert anyway below).
 - Quick fix: only the file type changes (a new "box" for the same picture and sound). Takes seconds.
 - Sound fix: the picture is kept as it is and only the sound is converted. Takes a minute or two.
 - Convert: the picture has to be converted too. This takes a while (roughly as long as the film for HD, longer for 4K).
 - Can't read: the file is damaged or isn't a video.
 Click a video to see why on the right, and what converting will do to it.
+
+CONVERT ANYWAY
+A video can play on your TV and still not be the file type you want (a WMV you'd rather have as an MP4, say). Click it and press Convert anyway, under the reasons on the right: it then counts as needing work and is converted with your choices when you press Convert, just like the others. The file type is changed as set under File type (Keep MP4 or MKV when it plays turns other types into the target's own, MP4 for most TVs); when it would stay the same type, the picture is converted too, so you never get a plain copy. Press Leave it as it is to change your mind. Whole list... can do this for every video that plays at once.
 
 3. PREVIEW
 The right-hand side shows a picture from the video, what's in it (picture, sound tracks, subtitles) and the reasons it won't play. Play opens it in your usual player. Try 20 seconds converts a short piece from the middle with your current choices and opens it, so you can check the picture and sound first; it also tells you about how big the whole file will be. Open folder shows it in Explorer.
@@ -1479,6 +1485,7 @@ Whole list... (at the top, beside Add videos...) does things with the whole list
 - Save a report: the whole list, as a CSV for Excel (names such as 1917 stay as typed) or as a web page to open, print or share.
 - Save the list and Open a list: keep a big job and carry on another day. The app always starts with an empty list.
 - Convert at a set time: starts converting at the time you type, such as 01:00, as long as the app is left open. Cancel stops the wait.
+- Convert anyway: every video that plays is converted too when you press Convert (to change WMVs into MP4s, say). Leave the convert anyway ones as they are undoes it.
 
 WHEN IT'S DONE
 "When each video is done" can copy or move each new video to a folder, such as your NAS films share, with its .srt files (in the background, before the next one starts). "When the whole list is done" can put the PC to sleep or shut it down, after 60 seconds you can cancel; it goes back to Nothing else each time, so it never catches you out. "Tell me when it's done" shows a Windows notification and plays a sound.
@@ -1636,6 +1643,7 @@ STYLES
             </UniformGrid>
             <TextBlock x:Name="TxtVerdict" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,0"/>
             <TextBlock x:Name="TxtReasons" TextWrapping="Wrap" LineHeight="19" FontSize="13" Margin="0,4,0,0"/>
+            <Button x:Name="BtnAnyway" Content="Convert anyway" HorizontalAlignment="Left" MinWidth="140" Margin="0,10,0,0" Visibility="Collapsed" ToolTip="It should play as it is, but convert it all the same with your choices below (for example to change a WMV into an MP4)"/>
             <TextBlock x:Name="TxtStepsHead" Text="What converting will do" FontWeight="SemiBold" Margin="0,12,0,0" Visibility="Collapsed"/>
             <TextBlock x:Name="TxtSteps" TextWrapping="Wrap" LineHeight="19" FontSize="13" Foreground="{Soft}" Margin="0,4,0,0"/>
 
@@ -1752,6 +1760,11 @@ function Select-ComboTag($Combo, [string]$Tag) {
 # ---------------------------------------------------------------------------
 #  The list of videos
 # ---------------------------------------------------------------------------
+function Get-ItemPlan($it) {
+    <# What converting will do to one video in the list (converted anyway when it plays but Convert anyway was pressed). #>
+    return (Get-Plan $it.Info $script:Target -Anyway:([bool]$it.Anyway -and $it.Verdict -and $it.Verdict.Ok))
+}
+
 function Set-ItemLook($it) {
     <# Status pill and details line for one video, from its check against the target. #>
     $t = $script:Target
@@ -1765,9 +1778,9 @@ function Set-ItemLook($it) {
     $i = $it.Info
     $v = Test-Video $i $t
     $it.Verdict = $v
-    if ($v.Ok) { $it.State = 'Plays'; $it.Status = 'Plays'; $it.Pill = Get-Brush 'Good'; return }
+    if ($v.Ok -and -not $it.Anyway) { $it.State = 'Plays'; $it.Status = 'Plays'; $it.Pill = Get-Brush 'Good'; return }
     $it.State = 'Needs'
-    $p = Get-Plan $i $t
+    $p = Get-ItemPlan $it
     switch ($p.Action) {
         'Rewrap'  { $it.Status = 'Quick fix'; $it.Pill = Get-Brush 'Accent' }
         'Sound'   { $it.Status = 'Sound fix'; $it.Pill = Get-Brush 'Warn' }
@@ -1875,6 +1888,22 @@ function Receive-Checks {
     }
 }
 
+function Set-Anyway($Videos, [bool]$On) {
+    <# Convert anyway (or not) for videos that should play as they are. They then count as needing work. #>
+    $n = 0
+    foreach ($it in @($Videos)) {
+        if ($it.State -notin 'Plays', 'Needs' -or -not $it.Verdict -or -not $it.Verdict.Ok -or [bool]$it.Anyway -eq $On) { continue }
+        $it.Anyway = $On; $it.State = ''; Set-ItemLook $it; $n++
+    }
+    if (-not $n) { return }
+    Update-Summary
+    Update-Filter
+    Show-Preview
+    $what = if ($n -eq 1) { '1 video that plays' } else { "$n videos that play" }
+    if ($On) { Set-Status "$what will be converted anyway: press Convert to start." }
+    else { Set-Status "$what will be left as $(if ($n -eq 1) { 'it is' } else { 'they are' })." }
+}
+
 function Update-AllChecks {
     <# The target or a choice changed: check every video again. #>
     $script:Target = Get-Target
@@ -1919,6 +1948,7 @@ function Show-Preview {
     $ui.BtnUtils.IsEnabled = [bool]($it -and $it.Info -and $it.Info.VCodec -and $it.State -ne 'Working' -and [bool]$script:FFmpeg)
     $ui.BtnSample.IsEnabled = [bool]($it -and $it.State -eq 'Needs' -and -not $script:Run -and -not $script:Sample)
     $ui.BtnRemove.IsEnabled = $ui.LstVideos.SelectedItems.Count -gt 0
+    $ui.BtnAnyway.Visibility = 'Collapsed'
     if (-not $it) {
         $ui.ImgPreview.Source = $null; $ui.TxtNoPicture.Text = 'Click a video to see it here'; $ui.TxtNoPicture.Visibility = 'Visible'
         foreach ($n in 'TxtPrvName', 'TxtPrvFacts', 'TxtVerdict', 'TxtReasons', 'TxtSteps') { $ui[$n].Text = '' }
@@ -1959,10 +1989,20 @@ function Show-Preview {
             if ($v.Ok) {
                 $ui.TxtVerdict.Text = "Should play on: $tname"; $ui.TxtVerdict.Foreground = Get-Brush 'Good'
                 $ui.TxtReasons.Text = (@($v.Notes) | ForEach-Object { "$script:Dot $_" }) -join "`n"; $ui.TxtReasons.Foreground = Get-Brush 'Soft'
+                # Convert anyway: it plays, but can still be converted (to change the file type, say). Pressed again, it's left as it is.
+                $ui.BtnAnyway.Visibility = 'Visible'
+                $ui.BtnAnyway.IsEnabled = -not $script:Run
+                if ($it.Anyway) {
+                    $ui.TxtVerdict.Text = "Should play on: $tname, but it will be converted anyway when you press Convert"
+                    $ui.BtnAnyway.Content = 'Leave it as it is'
+                    $p = Get-ItemPlan $it
+                    $ui.TxtStepsHead.Visibility = 'Visible'
+                    $ui.TxtSteps.Text = (@($p.Steps) | ForEach-Object { "$script:Dot $_" }) -join "`n"
+                } else { $ui.BtnAnyway.Content = 'Convert anyway' }
             } else {
                 $ui.TxtVerdict.Text = "Won't play as it is on: $tname"; $ui.TxtVerdict.Foreground = Get-Brush 'Bad'
                 $ui.TxtReasons.Text = ((@($v.Reasons) + @($v.Notes)) | ForEach-Object { "$script:Dot $_" }) -join "`n"; $ui.TxtReasons.Foreground = Get-Brush 'Ink'
-                $p = Get-Plan $i $script:Target
+                $p = Get-ItemPlan $it
                 $ui.TxtStepsHead.Visibility = 'Visible'
                 $ui.TxtSteps.Text = (@($p.Steps) | ForEach-Object { "$script:Dot $_" }) -join "`n"
             }
@@ -1998,7 +2038,7 @@ function Start-Sample {
     $it = $script:UI.LstVideos.SelectedItem
     if (-not $it -or $it.State -ne 'Needs' -or $script:Sample) { return }
     $i = $it.Info
-    $p = Get-Plan $i $script:Target
+    $p = Get-ItemPlan $it
     Get-ChildItem -LiteralPath $script:TempDir -Filter 'Sample - *' -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
     $out = Join-Path $script:TempDir ("Sample - " + [IO.Path]::GetFileNameWithoutExtension($it.Name) + ".$($p.Out)")
     $start = if ($i.Seconds -gt 40) { [math]::Round($i.Seconds / 3, 1) } else { 0 }
@@ -2090,7 +2130,7 @@ function Start-NextVideo {
     $s = $script:Settings
     try {
         if (-not (Test-Path -LiteralPath $it.Path)) { throw 'The file isn''t there any more.' }
-        $p = Get-Plan $i $script:Target
+        $p = Get-ItemPlan $it
         $dir = if ($s.SaveTo -eq 'Folder') { $s.OutFolder } else { $it.Folder }
         $base = [IO.Path]::GetFileNameWithoutExtension($it.Name)
         $final = Get-FreeName $dir $base $p.Out $it.Path
@@ -3521,6 +3561,8 @@ function Show-MoreMenu {
     $menu.Style = $script:Window.FindResource([Windows.Controls.ContextMenu])
     if ($script:Zoom -gt 1.01) { $menu.LayoutTransform = New-Object Windows.Media.ScaleTransform $script:Zoom, $script:Zoom }
     $canConvert = -not $script:Run -and [bool]@($script:Items | Where-Object { $_.State -eq 'Needs' }).Count
+    $plays = @($script:Items | Where-Object { $_.State -eq 'Plays' }).Count
+    $anyway = @($script:Items | Where-Object { $_.Anyway -and $_.State -eq 'Needs' }).Count
     $items = @(
         @{ Text = 'Join the selected videos...'; Do = { Invoke-Safely { Show-Join } }; On = $true }
         @{ Text = 'Find duplicates...'; Do = { Invoke-Safely { Show-Duplicates } }; On = $true }
@@ -3530,6 +3572,8 @@ function Show-MoreMenu {
         @{ Text = 'Save the list...'; Do = { Invoke-Safely { Save-ListAs } }; On = $true }
         @{ Text = 'Open a list...'; Do = { Invoke-Safely { Open-ListFile } }; On = (-not $script:Run) }
         @{ Text = 'Convert at a set time...'; Do = { Invoke-Safely { Select-StartTime } }; On = $canConvert }
+        @{ Text = "Convert anyway: every video that plays$(if ($plays) { " ($plays)" })"; Do = { Invoke-Safely { Set-Anyway $script:Items $true } }; On = (-not $script:Run -and $plays -gt 0) }
+        @{ Text = "Leave the convert anyway ones as they are$(if ($anyway) { " ($anyway)" })"; Do = { Invoke-Safely { Set-Anyway $script:Items $false } }; On = (-not $script:Run -and $anyway -gt 0) }
     )
     foreach ($m in $items) {
         $mi = New-Object Windows.Controls.MenuItem
@@ -3650,7 +3694,7 @@ try {
     foreach ($n in 'BtnPause', 'BtnStop', 'BtnLook', 'BtnHelp', 'BtnAbout', 'TxtStatus', 'Progress', 'BtnAddFiles', 'BtnAddFolder', 'BtnConvert', 'TxtSummary',
                    'CmbTarget', 'TxtTargetNote', 'PanelNoFfmpeg', 'BtnInstall', 'BtnFindFfmpeg', 'BtnLookAgain', 'BtnRemove', 'BtnClear',
                    'PillAll', 'PillNeeds', 'PillPlays', 'PillDone', 'PanelEmpty', 'TxtEmpty', 'LstVideos',
-                   'TxtNoPicture', 'ImgPreview', 'PrvBox', 'TxtPrvName', 'TxtPrvFacts', 'BtnPlay', 'BtnSample', 'BtnFolder', 'BtnUtils', 'TxtVerdict', 'TxtReasons', 'TxtStepsHead', 'TxtSteps',
+                   'TxtNoPicture', 'ImgPreview', 'PrvBox', 'TxtPrvName', 'TxtPrvFacts', 'BtnPlay', 'BtnSample', 'BtnFolder', 'BtnUtils', 'BtnAnyway', 'TxtVerdict', 'TxtReasons', 'TxtStepsHead', 'TxtSteps',
                    'PanelCustom', 'CmbCType', 'CmbCVideo', 'CmbCSound', 'CmbCSize', 'CmbQuality', 'PanelFormat', 'CmbFileType', 'CmbVideo', 'CmbSave', 'PanelOut', 'BtnOut', 'TxtOut',
                    'CmbOriginals', 'ChkSrt', 'ChkGpu', 'TxtGpu', 'BtnFfmpeg', 'TxtFfmpeg', 'BtnMore', 'CmbSend', 'PanelSend', 'BtnSend', 'TxtSend', 'CmbWhenDone', 'ChkNotify') { $ui[$n] = $window.FindName($n) }
     $script:UI = $ui
@@ -3748,6 +3792,7 @@ try {
     $ui.BtnFolder.Add_Click({ Invoke-Safely { $it = $ui.LstVideos.SelectedItem; if ($it) { $f = if ($it.State -eq 'Done' -and $it.OutPath -and (Test-Path -LiteralPath $it.OutPath)) { $it.OutPath } else { $it.Path }; Start-Process -FilePath 'explorer.exe' -ArgumentList "/select,`"$f`"" } } })
     $ui.BtnSample.Add_Click({ Invoke-Safely { Start-Sample } })
     $ui.BtnUtils.Add_Click({ Invoke-Safely { Show-Utilities } })
+    $ui.BtnAnyway.Add_Click({ Invoke-Safely { $it = $script:UI.LstVideos.SelectedItem; if ($it) { Set-Anyway @($it) (-not $it.Anyway) } } })
     # The preview picture keeps the shape of a widescreen video (16:9) however wide that side is.
     $ui.PrvBox.Add_SizeChanged({ param($s, $e) if ($e.WidthChanged -and $s.ActualWidth -gt 0) { $s.Height = [math]::Round($s.ActualWidth * 9 / 16) } })
     $ui.BtnConvert.Add_Click({ Invoke-Safely { Start-Convert } })
