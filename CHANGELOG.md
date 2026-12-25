@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.08] - 2026-12-25
+
+### Changed
+- **Help** now names every button: Save the trimmed part, Make a small clip, Make the copy, Make the contact sheet, Clean it up, Choose a picture... and the Needs work button above the list.
+
 ## [1.07] - 2026-12-21
 
 ### Added

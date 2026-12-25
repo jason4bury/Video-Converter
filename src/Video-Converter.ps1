@@ -33,7 +33,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Video Converter v<version>".
 $script:AppName     = 'Video Converter'
-$script:AppVersion  = '1.07'
+$script:AppVersion  = '1.08'
 $script:Description = 'PowerShell/WPF tool for checking videos and converting them to play on a chosen TV or device with FFmpeg'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/Video-Converter'
@@ -1461,20 +1461,20 @@ THIS VIDEO (UTILITIES)
 Click a video, then This video... (beside its preview) for other things it can do to that one video. Each saves a new file named after the original with what was done in brackets, such as "Film (trimmed).mkv", where the new videos go (next to the original, or your chosen folder); the original is never changed. New videos made here are added to the list, so they're checked too.
 - Sound and subtitle tracks: untick the tracks you don't want (a language you never use, a commentary) and pick the main sound track, then Save a copy with these tracks. Nothing is converted, so it takes seconds.
 - Remove the sound: saves a copy with no sound at all (no audio). The picture, subtitles and chapters are kept, and nothing is converted, so it takes seconds.
-- Trim: keep only the part between two times (hours:minutes:seconds). Nothing is converted, so the cut is at the nearest key frame and may start a second or two early.
+- Trim: keep only the part between two times (hours:minutes:seconds), with Save the trimmed part. Nothing is converted, so the cut is at the nearest key frame and may start a second or two early.
 - Save the sound: one sound track as an audio file, as it is (an AAC track becomes .m4a, Dolby Digital .ac3 and so on), or tick As MP3.
 - Save the subtitles as files: text subtitles as .srt files, PGS ones as .sup files.
 - Save the picture at: a still picture (PNG) from that time. It's shown to you first, then you choose where to save it (or don't).
 - Make it louder: evens out quiet or uneven sound to a steady TV level (EBU R128). The sound is converted (surround to Dolby Digital Plus, stereo to AAC); the picture isn't touched.
 - Turn it: for sideways or upside-down videos. With FFmpeg 6 or later only a tag is changed, so it's instant; older FFmpeg converts the picture.
 - Remove tags: removes the title, comments and other tags saved in the file (some TVs show the title instead of the file name). Languages and chapters stay.
-- Make a GIF or a small clip: from the part between the two Trim times. The GIF has no sound (a minute at most), and is shown to you before you choose where to save it; the clip is a small MP4 for sharing, cut exactly.
+- Make a GIF or a small clip: from the part between the two Trim times. The GIF has no sound (a minute at most), and is shown to you before you choose where to save it; Make a small clip makes a small MP4 for sharing, cut exactly.
 - Sound out of step: moves the sound later or earlier by the seconds you type, when lips and voices don't match. Nothing is converted.
 - Split into parts: every so many minutes, or at each chapter, as (part 01), (part 02) and so on. Nothing is converted.
-- Shrink for sharing: an MP4 copy under the size you type (25 MB, say) for email, WhatsApp or Discord, with the main sound only. Very small sizes are made smaller in picture too.
-- Contact sheet: one picture with a grid of frames from all through the video. It's shown to you first, then you choose where to save it (or don't).
-- Old tapes and DVDs: smooths an interlaced picture, takes out grain and noise, and makes it 1080p with a light sharpen for a big TV. The picture is converted; sound and subtitles are kept.
-- Cover and title: a copy with a cover picture (JPG or PNG) and a title inside it, which Plex, Jellyfin, Emby, Windows and many TVs show.
+- Shrink for sharing: an MP4 copy under the size you type (25 MB, say) for email, WhatsApp or Discord, with the main sound only. Very small sizes are made smaller in picture too. Type the size, then press Make the copy.
+- Contact sheet: one picture with a grid of frames from all through the video (choose 3 by 3 up to 6 by 6, then press Make the contact sheet). It's shown to you first, then you choose where to save it (or don't).
+- Old tapes and DVDs: smooths an interlaced picture, takes out grain and noise, and makes it 1080p with a light sharpen for a big TV: press Clean it up. The picture is converted; sound and subtitles are kept.
+- Cover and title: a copy with a cover picture (JPG or PNG) and a title inside it, which Plex, Jellyfin, Emby, Windows and many TVs show. Choose a picture... picks the cover; the title alone is fine too.
 Stop ends one early and deletes its part-made file.
 
 WHOLE LIST (MORE)
@@ -1491,7 +1491,7 @@ WHEN IT'S DONE
 "When each video is done" can copy or move each new video to a folder, such as your NAS films share, with its .srt files (in the background, before the next one starts). "When the whole list is done" can put the PC to sleep or shut it down, after 60 seconds you can cancel; it goes back to Nothing else each time, so it never catches you out. "Tell me when it's done" shows a Windows notification and plays a sound.
 
 THE LIST
-The buttons above the list show one kind at a time. Remove takes the selected videos off the list (nothing on the disk is touched), and Clear list empties it.
+The buttons above the list show one kind at a time: All, Needs work (the videos Convert will do), Plays and Done. Remove takes the selected videos off the list (nothing on the disk is touched), and Clear list empties it.
 
 LOOK
 The Look button switches between Light, Dark and the same as Windows, from the next start.
