@@ -34,7 +34,7 @@ Video Converter is a PowerShell/WPF tool that uses FFmpeg to check your videos a
 
 ![Video Converter converting a list of videos](docs/screenshots/converting.png)
 
-![The Utilities window](docs/screenshots/utilities.png)
+![The This video... window (Utilities)](docs/screenshots/utilities.png)
 
 ## 📋 Requirements
 
