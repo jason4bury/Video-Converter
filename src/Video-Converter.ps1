@@ -33,7 +33,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Video Converter v<version>".
 $script:AppName     = 'Video Converter'
-$script:AppVersion  = '1.09'
+$script:AppVersion  = '1.10'
 $script:Description = 'PowerShell/WPF tool for checking videos and converting them to play on a chosen TV or device with FFmpeg'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/Video-Converter'
@@ -329,10 +329,10 @@ function Test-DarkLook {
 }
 $script:Dark = Test-DarkLook
 $script:Palette = if ($script:Dark) {
-    @{ Page = '#1A1715'; Card = '#23201D'; Line = '#3A3430'; Ink = '#EEE8E4'; Soft = '#A89F98'; Accent = '#D2602E'; AccentInk = '#FFFFFF'
+    @{ Page = '#1A1715'; Card = '#23201D'; Line = '#3A3430'; ScrollThumb = '#3A3430'; Ink = '#EEE8E4'; Soft = '#A89F98'; Accent = '#D2602E'; AccentInk = '#FFFFFF'
        Field = '#181513'; Hover = '#2E2925'; Select = '#4A2E20'; Good = '#4CC38A'; Warn = '#E0A040'; Bad = '#F07178'; Shade = '#000000' }
 } else {
-    @{ Page = '#F7F4F1'; Card = '#FFFFFF'; Line = '#E3DCD6'; Ink = '#262220'; Soft = '#6A615B'; Accent = '#B8461B'; AccentInk = '#FFFFFF'
+    @{ Page = '#F7F4F1'; Card = '#FFFFFF'; Line = '#E3DCD6'; ScrollThumb = '#97887B'; Ink = '#262220'; Soft = '#6A615B'; Accent = '#B8461B'; AccentInk = '#FFFFFF'
        Field = '#FFFFFF'; Hover = '#F8EDE6'; Select = '#F5DCCF'; Good = '#1E8A57'; Warn = '#9A5B00'; Bad = '#B3261E'; Shade = '#1E1A18' }
 }
 $script:BrushConv = New-Object Windows.Media.BrushConverter
@@ -396,7 +396,7 @@ $script:Styles = @'
     </Style>
     <Style x:Key="BuThumb" TargetType="Thumb">
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Thumb">
-        <Border x:Name="T" CornerRadius="4" Background="{Line}"/>
+        <Border x:Name="T" CornerRadius="4" Background="{ScrollThumb}"/>
         <ControlTemplate.Triggers>
           <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="T" Property="Background" Value="{Soft}"/></Trigger>
           <Trigger Property="IsDragging" Value="True"><Setter TargetName="T" Property="Background" Value="{Accent}"/></Trigger>
