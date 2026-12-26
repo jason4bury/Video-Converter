@@ -33,7 +33,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Video Converter v<version>".
 $script:AppName     = 'Video Converter'
-$script:AppVersion  = '1.08'
+$script:AppVersion  = '1.09'
 $script:Description = 'PowerShell/WPF tool for checking videos and converting them to play on a chosen TV or device with FFmpeg'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/Video-Converter'
@@ -256,7 +256,7 @@ function Get-ImageFromFile {
         $img.CacheOption  = 'OnLoad'
         $img.EndInit(); $img.Freeze()
         return $img
-    } catch { return $null }
+    } catch { Write-AppLog "Couldn't load the picture $([IO.Path]::GetFileName($Path)): $($_.Exception.Message)"; return $null }
 }
 function Get-AssetImage([string]$Name) {
     $path = Join-Path $script:AssetsDir $Name
@@ -322,7 +322,7 @@ function Test-DarkLook {
         'Dark' { return $true }
         'System' {
             try { return ([int](Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name AppsUseLightTheme -ErrorAction Stop).AppsUseLightTheme -eq 0) }
-            catch { return $false }
+            catch { return $false }  # no theme setting in the registry: use the light look
         }
         default { return $false }
     }
@@ -690,8 +690,8 @@ public static class VcProbe {
         var stack = new Stack<string>(); stack.Push(dir);
         while (stack.Count > 0) {
             string d = stack.Pop();
-            try { foreach (var f in Directory.GetFiles(d)) { if (exts.Contains(System.IO.Path.GetExtension(f).ToLowerInvariant()) && f.IndexOf(".converting.", StringComparison.OrdinalIgnoreCase) < 0) into.Add(f); } } catch (Exception) { }
-            try { foreach (var s in Directory.GetDirectories(d)) { var a = new DirectoryInfo(s).Attributes; if ((a & FileAttributes.Hidden) == 0 && (a & FileAttributes.System) == 0) stack.Push(s); } } catch (Exception) { }
+            try { foreach (var f in Directory.GetFiles(d)) { if (exts.Contains(System.IO.Path.GetExtension(f).ToLowerInvariant()) && f.IndexOf(".converting.", StringComparison.OrdinalIgnoreCase) < 0) into.Add(f); } } catch (Exception) { /* a folder that can't be read is skipped */ }
+            try { foreach (var s in Directory.GetDirectories(d)) { var a = new DirectoryInfo(s).Attributes; if ((a & FileAttributes.Hidden) == 0 && (a & FileAttributes.System) == 0) stack.Push(s); } } catch (Exception) { /* a folder that can't be listed is skipped */ }
         }
     }
 
@@ -703,7 +703,7 @@ public static class VcProbe {
         using (var p = Process.Start(psi)) {
             var e = p.StandardError.ReadToEndAsync();
             string o = p.StandardOutput.ReadToEnd();
-            if (!p.WaitForExit(waitMs)) { try { p.Kill(); } catch (Exception) { } err = "timed out"; return ""; }
+            if (!p.WaitForExit(waitMs)) { try { p.Kill(); } catch (Exception) { /* best effort: it may have ended already */ } err = "timed out"; return ""; }
             err = e.Result.Trim();
             return o;
         }
@@ -746,7 +746,7 @@ public static class VcGpu {
             psi.UseShellExecute = false; psi.CreateNoWindow = true; psi.RedirectStandardError = true; psi.RedirectStandardOutput = true;
             using (var p = Process.Start(psi)) {
                 p.StandardOutput.ReadToEndAsync(); p.StandardError.ReadToEndAsync();
-                if (!p.WaitForExit(20000)) { try { p.Kill(); } catch (Exception) { } return false; }
+                if (!p.WaitForExit(20000)) { try { p.Kill(); } catch (Exception) { /* best effort: it may have ended already */ } return false; }
                 return p.ExitCode == 0;
             }
         } catch (Exception) { return false; }
@@ -765,7 +765,7 @@ public static class VcGpu {
                         break;
                     }
                 }
-            } catch (Exception) { }
+            } catch (Exception) { /* no hardware encoder: the normal one is used */ }
             Ready = true;
         });
     }
@@ -794,7 +794,7 @@ public class VcCopy {
                 }
             } catch (Exception ex) {
                 Error = ex.Message;
-                try { File.Delete(to + ".copying"); } catch (Exception) { }
+                try { File.Delete(to + ".copying"); } catch (Exception) { /* best effort: the part copy may not be there */ }
             }
             Done = true;
         });
@@ -826,7 +826,7 @@ public class VcRun {
         p.OutputDataReceived += (s, e) => { if (e.Data != null) Line(e.Data); };
         p.ErrorDataReceived += (s, e) => { if (e.Data != null && e.Data.Trim().Length > 0) lock (tail) { tail.AddLast(e.Data.Trim()); if (tail.Count > 40) tail.RemoveFirst(); } };
         p.Start();
-        try { p.PriorityClass = ProcessPriorityClass.BelowNormal; } catch (Exception) { }
+        try { p.PriorityClass = ProcessPriorityClass.BelowNormal; } catch (Exception) { /* best effort: the lower priority is only a nicety */ }
         p.BeginOutputReadLine(); p.BeginErrorReadLine();
         var t = new Thread(() => { try { p.WaitForExit(); ExitCode = p.ExitCode; } catch (Exception) { ExitCode = -2; } Done = true; });
         t.IsBackground = true; t.Start();
@@ -839,9 +839,9 @@ public class VcRun {
         }
     }
 
-    public void Pause() { try { if (p != null && !Done && !Paused) { NtSuspendProcess(p.Handle); Paused = true; } } catch (Exception) { } }
-    public void Resume() { try { if (p != null && !Done && Paused) { NtResumeProcess(p.Handle); Paused = false; } } catch (Exception) { } }
-    public void Stop() { try { if (p != null && !Done) { if (Paused) Resume(); p.Kill(); } } catch (Exception) { } }
+    public void Pause() { try { if (p != null && !Done && !Paused) { NtSuspendProcess(p.Handle); Paused = true; } } catch (Exception) { /* best effort: it may have ended */ } }
+    public void Resume() { try { if (p != null && !Done && Paused) { NtResumeProcess(p.Handle); Paused = false; } } catch (Exception) { /* best effort: it may have ended */ } }
+    public void Stop() { try { if (p != null && !Done) { if (Paused) Resume(); p.Kill(); } } catch (Exception) { /* best effort: it may have ended already */ } }
 }
 '@
 }
