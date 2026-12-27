@@ -33,7 +33,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Video Converter v<version>".
 $script:AppName     = 'Video Converter'
-$script:AppVersion  = '1.10'
+$script:AppVersion  = '1.11'
 $script:Description = 'PowerShell/WPF tool for checking videos and converting them to play on a chosen TV or device with FFmpeg'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/Video-Converter'
@@ -1403,81 +1403,104 @@ function Get-FfmpegArgs($i, $Plan, [string]$In, [string]$Out, [double]$SampleSta
 #  Help
 # ---------------------------------------------------------------------------
 $script:HelpText = @'
-WHAT IT DOES
+=== Getting started
+## What it does
 Video Converter checks which of your videos will play on your TV, phone or media server, and converts only the ones that won't. It only does what's needed: when the picture already plays, it is copied across untouched (no quality lost, and done in seconds), and only the sound or the file type is changed. Your original videos are never changed.
-
-WHAT IT NEEDS
+## What it needs
 FFmpeg, which is free. If it isn't found, the app shows how to get it: press Install FFmpeg (it runs winget install Gyan.FFmpeg in a window) and then Look again, or press Choose ffmpeg.exe... if you already have it somewhere.
-
-1. PICK WHAT IT SHOULD PLAY ON
+## 1. Pick what it should play on
 "Make them play on" at the top: the Sony BRAVIA XR-42A90K to begin with, or Samsung, LG, any 4K smart TV, an older HD TV, phones and tablets, Plex/Jellyfin/Emby, or My own choice (you pick the file type, picture, sound and largest size). The line under it says where that list comes from. Changing it checks every video again straight away.
-
-2. ADD VIDEOS
+## 2. Add videos
 Drop videos or whole folders onto the window, or use Add videos... and Add folder... (every folder inside it is searched too). Each video is checked with ffprobe and marked:
-- Plays: it should play as it is. Nothing to do, unless you want it converted all the same (see Convert anyway below).
+- Plays: it should play as it is. Nothing to do, unless you want it converted all the same (see Convert anyway on the Converting page).
 - Quick fix: only the file type changes (a new "box" for the same picture and sound). Takes seconds.
 - Sound fix: the picture is kept as it is and only the sound is converted. Takes a minute or two.
 - Convert: the picture has to be converted too. This takes a while (roughly as long as the film for HD, longer for 4K).
 - Can't read: the file is damaged or isn't a video.
 Click a video to see why on the right, and what converting will do to it.
+## 3. Preview
+The right-hand side shows a picture from the video, what's in it (picture, sound tracks, subtitles) and the reasons it won't play.
+- Play opens it in your usual player.
+- Try 20 seconds converts a short piece from the middle with your current choices and opens it, so you can check the picture and sound first; it also tells you about how big the whole file will be.
+- Open folder shows it in Explorer.
+## The list
+The buttons above the list show one kind at a time: All, Needs work (the videos Convert will do), Plays and Done. Remove takes the selected videos off the list (nothing on the disk is touched), and Clear list empties it.
 
-CONVERT ANYWAY
-A video can play on your TV and still not be the file type you want (a WMV you'd rather have as an MP4, say). Click it and press Convert anyway, under the reasons on the right: it then counts as needing work and is converted with your choices when you press Convert, just like the others. The file type is changed as set under File type (Keep MP4 or MKV when it plays turns other types into the target's own, MP4 for most TVs); when it would stay the same type, the picture is converted too, so you never get a plain copy. Press Leave it as it is to change your mind. Whole list... can do this for every video that plays at once.
+=== Converting
+## 4. Convert
+Convert does every video that needs it, one after another. Each shows its progress, and the bar at the bottom shows how far the whole list has got and about how long is left.
+- Pause stops for a while (your PC is then free for other things) and Resume carries on.
+- Stop ends it: the video being converted is left unfinished and its part-made file is deleted.
+- While converting, the PC isn't allowed to go to sleep.
+- Each new file is checked when it's done (it must be as long as the original), and only then is anything else done.
+## Convert anyway
+A video can play on your TV and still not be the file type you want (a WMV you'd rather have as an MP4, say). Click it and press Convert anyway, under the reasons on the right: it then counts as needing work and is converted with your choices when you press Convert, just like the others.
+- The file type is changed as set under File type (Keep MP4 or MKV when it plays turns other types into the target's own, MP4 for most TVs); when it would stay the same type, the picture is converted too, so you never get a plain copy.
+- Press Leave it as it is to change your mind.
+- Whole list... can do this for every video that plays at once.
+## Where the new files go
+- "Next to the original" saves each new video in the same folder, with the same name and its new file type. If that name is taken (an MP4 made from an MP4), it's called "Name (converted).mp4".
+- "A folder I choose" puts them all in one folder.
+## The originals
+- "Keep the originals" leaves them where they are.
+- "Send them to the Recycle Bin" does that once the new file has been made and checked, and then gives the new file the original's name if it had to use "(converted)". You can get them back from the Recycle Bin.
+## When it's done
+- "When each video is done" can copy or move each new video to a folder, such as your NAS films share, with its .srt files (in the background, before the next one starts).
+- "When the whole list is done" can put the PC to sleep or shut it down, after 60 seconds you can cancel; it goes back to Nothing else each time, so it never catches you out.
+- "Tell me when it's done" shows a Windows notification and plays a sound.
 
-3. PREVIEW
-The right-hand side shows a picture from the video, what's in it (picture, sound tracks, subtitles) and the reasons it won't play. Play opens it in your usual player. Try 20 seconds converts a short piece from the middle with your current choices and opens it, so you can check the picture and sound first; it also tells you about how big the whole file will be. Open folder shows it in Explorer.
-
-4. CONVERT
-Convert does every video that needs it, one after another. Each shows its progress, and the bar at the bottom shows how far the whole list has got and about how long is left. Pause stops for a while (your PC is then free for other things) and Resume carries on. Stop ends it: the video being converted is left unfinished and its part-made file is deleted. While converting, the PC isn't allowed to go to sleep. Each new file is checked when it's done (it must be as long as the original), and only then is anything else done.
-
-QUALITY
-Best: the nearest to the original, bigger files. Balanced: what most people use, hard to tell from the original. Smaller: smaller files, a little softer. Same as the source video: keeps the original's size (unless the TV or device can't play it that big) and matches its quality as closely as it can: the picture is made at best quality but never uses more than the original's bit rate (half as much again when HEVC, VP9 or AV1 becomes H.264, which needs more), so the new file is about the original's size or smaller. Sound keeps its own bit rate, and 10-bit colour stays 10-bit when the target plays HEVC 10-bit. It works on the processor (CPU) and the graphics card alike; on the processor it takes a little longer than Best. Quality only matters when the picture or sound is converted; a picture that already plays is always copied untouched.
-
-FILE TYPE
+=== Quality and formats
+## Quality
+- Best: the nearest to the original, bigger files.
+- Balanced: what most people use, hard to tell from the original.
+- Smaller: smaller files, a little softer.
+- Same as the source video: keeps the original's size (unless the TV or device can't play it that big) and matches its quality as closely as it can: the picture is made at best quality but never uses more than the original's bit rate (half as much again when HEVC, VP9 or AV1 becomes H.264, which needs more), so the new file is about the original's size or smaller. Sound keeps its own bit rate, and 10-bit colour stays 10-bit when the target plays HEVC 10-bit. It works on the processor (CPU) and the graphics card alike; on the processor it takes a little longer than Best.
+Quality only matters when the picture or sound is converted; a picture that already plays is always copied untouched.
+## File type
 "Keep MP4 or MKV when it plays" changes the file type only when it must, so an MKV with sound the TV can't play stays an MKV (keeping every subtitle) with the sound converted. MP4 or MKV makes every new file that type. MP4 plays on more things; MKV can hold every kind of subtitle, including picture ones (PGS and VobSub) that MP4 can't.
-
-PICTURE FORMAT
+## Picture format
 Automatic uses H.264 for HD videos and HEVC for 4K and HDR (when the target plays it), as HEVC makes 4K files about half the size. H.264 plays on more things. HEVC makes smaller files but converts more slowly.
-
-THE GRAPHICS CARD
-When "Use the graphics card when it can" is ticked (as it is to begin with), a picture that has to be converted is converted on the graphics card if it has an encoder that works: NVIDIA (NVENC, GTX 900 series or later), Intel (Quick Sync) or AMD (AMF). That's several times faster, and files come out a little bigger for the same quality. When the app starts it tries each one on a tiny made-up picture, and the line under the tick says what it found. Without one, or with the tick off, the processor (CPU) does it. If the graphics card ever fails on a video, that video is done again on the processor straight away, and the processor is used until the app is started again. Only converting the picture uses it; sound fixes and quick fixes don't need it.
-
-HDR
+## The graphics card
+When "Use the graphics card when it can" is ticked (as it is to begin with), a picture that has to be converted is converted on the graphics card if it has an encoder that works: NVIDIA (NVENC, GTX 900 series or later), Intel (Quick Sync) or AMD (AMF). That's several times faster, and files come out a little bigger for the same quality.
+- When the app starts it tries each one on a tiny made-up picture, and the line under the tick says what it found.
+- Without one, or with the tick off, the processor (CPU) does it.
+- If the graphics card ever fails on a video, that video is done again on the processor straight away, and the processor is used until the app is started again.
+- Only converting the picture uses it; sound fixes and quick fixes don't need it.
+## HDR
 HDR10 and HLG videos stay HDR when the target shows HDR. For targets that don't (phones, older TVs, Plex direct play), the picture is turned into normal colours so it doesn't look washed out. Dolby Vision is kept as it is when only the sound or file type changes; if the picture has to be converted it becomes HDR10, as FFmpeg can't write Dolby Vision.
-
-SOUND
+## Sound
 Sound tracks the target plays are kept as they are. Others are converted: surround (5.1 and 7.1) to Dolby Digital Plus for the Sony and other TVs that play it, or Dolby Digital or AAC; stereo to AAC. Phones and tablets get stereo. Every track is kept with its language, so films with several languages keep them all.
+## Subtitles
+Subtitles inside the video are kept: text ones (SRT, ASS) in MP4 and MKV, picture ones (PGS, VobSub) only in MKV.
+- "Also save subtitles as .srt files" writes each text subtitle track as its own .srt file beside the new video too (named like Film.eng.srt), which is how the Sony shows subtitles from MP4 files, and what Plex, Jellyfin and Emby like best.
+- .srt and other subtitle files already beside the original are copied with it when the new file goes to another folder.
 
-SUBTITLES
-Subtitles inside the video are kept: text ones (SRT, ASS) in MP4 and MKV, picture ones (PGS, VobSub) only in MKV. "Also save subtitles as .srt files" writes each text subtitle track as its own .srt file beside the new video too (named like Film.eng.srt), which is how the Sony shows subtitles from MP4 files, and what Plex, Jellyfin and Emby like best. .srt and other subtitle files already beside the original are copied with it when the new file goes to another folder.
-
-WHERE THE NEW FILES GO
-"Next to the original" saves each new video in the same folder, with the same name and its new file type. If that name is taken (an MP4 made from an MP4), it's called "Name (converted).mp4". "A folder I choose" puts them all in one folder.
-
-THE ORIGINALS
-"Keep the originals" leaves them where they are. "Send them to the Recycle Bin" does that once the new file has been made and checked, and then gives the new file the original's name if it had to use "(converted)". You can get them back from the Recycle Bin.
-
-THIS VIDEO (UTILITIES)
+=== This video
+## This video (utilities)
 Click a video, then This video... (beside its preview) for other things it can do to that one video. Each saves a new file named after the original with what was done in brackets, such as "Film (trimmed).mkv", where the new videos go (next to the original, or your chosen folder); the original is never changed. New videos made here are added to the list, so they're checked too.
+## Tracks, sound and subtitles
 - Sound and subtitle tracks: untick the tracks you don't want (a language you never use, a commentary) and pick the main sound track, then Save a copy with these tracks. Nothing is converted, so it takes seconds.
 - Remove the sound: saves a copy with no sound at all (no audio). The picture, subtitles and chapters are kept, and nothing is converted, so it takes seconds.
-- Trim: keep only the part between two times (hours:minutes:seconds), with Save the trimmed part. Nothing is converted, so the cut is at the nearest key frame and may start a second or two early.
 - Save the sound: one sound track as an audio file, as it is (an AAC track becomes .m4a, Dolby Digital .ac3 and so on), or tick As MP3.
 - Save the subtitles as files: text subtitles as .srt files, PGS ones as .sup files.
-- Save the picture at: a still picture (PNG) from that time. It's shown to you first, then you choose where to save it (or don't).
 - Make it louder: evens out quiet or uneven sound to a steady TV level (EBU R128). The sound is converted (surround to Dolby Digital Plus, stereo to AAC); the picture isn't touched.
+- Sound out of step: moves the sound later or earlier by the seconds you type, when lips and voices don't match. Nothing is converted.
+## Cutting and sharing
+- Trim: keep only the part between two times (hours:minutes:seconds), with Save the trimmed part. Nothing is converted, so the cut is at the nearest key frame and may start a second or two early.
+- Split into parts: every so many minutes, or at each chapter, as (part 01), (part 02) and so on. Nothing is converted.
+- Make a GIF or a small clip: from the part between the two Trim times. The GIF has no sound (a minute at most), and is shown to you before you choose where to save it; Make a small clip makes a small MP4 for sharing, cut exactly.
+- Shrink for sharing: an MP4 copy under the size you type (25 MB, say) for email, WhatsApp or Discord, with the main sound only. Very small sizes are made smaller in picture too. Type the size, then press Make the copy.
+## Pictures and tidying
+- Save the picture at: a still picture (PNG) from that time. It's shown to you first, then you choose where to save it (or don't).
+- Contact sheet: one picture with a grid of frames from all through the video (choose 3 by 3 up to 6 by 6, then press Make the contact sheet). It's shown to you first, then you choose where to save it (or don't).
 - Turn it: for sideways or upside-down videos. With FFmpeg 6 or later only a tag is changed, so it's instant; older FFmpeg converts the picture.
 - Remove tags: removes the title, comments and other tags saved in the file (some TVs show the title instead of the file name). Languages and chapters stay.
-- Make a GIF or a small clip: from the part between the two Trim times. The GIF has no sound (a minute at most), and is shown to you before you choose where to save it; Make a small clip makes a small MP4 for sharing, cut exactly.
-- Sound out of step: moves the sound later or earlier by the seconds you type, when lips and voices don't match. Nothing is converted.
-- Split into parts: every so many minutes, or at each chapter, as (part 01), (part 02) and so on. Nothing is converted.
-- Shrink for sharing: an MP4 copy under the size you type (25 MB, say) for email, WhatsApp or Discord, with the main sound only. Very small sizes are made smaller in picture too. Type the size, then press Make the copy.
-- Contact sheet: one picture with a grid of frames from all through the video (choose 3 by 3 up to 6 by 6, then press Make the contact sheet). It's shown to you first, then you choose where to save it (or don't).
 - Old tapes and DVDs: smooths an interlaced picture, takes out grain and noise, and makes it 1080p with a light sharpen for a big TV: press Clean it up. The picture is converted; sound and subtitles are kept.
 - Cover and title: a copy with a cover picture (JPG or PNG) and a title inside it, which Plex, Jellyfin, Emby, Windows and many TVs show. Choose a picture... picks the cover; the title alone is fine too.
 Stop ends one early and deletes its part-made file.
 
-WHOLE LIST (MORE)
+=== Whole list
+## Whole list (more)
 Whole list... (at the top, beside Add videos...) does things with the whole list:
 - Join the selected videos: select two or more in the list (Ctrl+click), and they're joined in name order, so Part 1 comes before Part 2. When they're all the same kind they're joined as they are in seconds; otherwise they're converted to one H.264 MP4 the size of the first.
 - Find duplicates: the same film more than once in the list (by name, leaving out words such as 1080p, x265 or BluRay, or by having the same length), best copy first. Nothing is deleted: Select the extra copies picks them in the list.
@@ -1487,41 +1510,86 @@ Whole list... (at the top, beside Add videos...) does things with the whole list
 - Convert at a set time: starts converting at the time you type, such as 01:00, as long as the app is left open. Cancel stops the wait.
 - Convert anyway: every video that plays is converted too when you press Convert (to change WMVs into MP4s, say). Leave the convert anyway ones as they are undoes it.
 
-WHEN IT'S DONE
-"When each video is done" can copy or move each new video to a folder, such as your NAS films share, with its .srt files (in the background, before the next one starts). "When the whole list is done" can put the PC to sleep or shut it down, after 60 seconds you can cancel; it goes back to Nothing else each time, so it never catches you out. "Tell me when it's done" shows a Windows notification and plays a sound.
-
-THE LIST
-The buttons above the list show one kind at a time: All, Needs work (the videos Convert will do), Plays and Done. Remove takes the selected videos off the list (nothing on the disk is touched), and Clear list empties it.
-
-LOOK
+=== More
+## Look
 The Look button switches between Light, Dark and the same as Windows, from the next start.
 '@
 
 function Show-Help {
+    <# Help, one page per topic (buttons along the top). -Topic opens a page, such as More. #>
+    param([string]$Topic = 'Getting started', $Owner = $script:Window)
     $x = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Width="700" Height="680" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
-        FontFamily="Segoe UI" FontSize="14" Background="{Card}" Foreground="{Ink}">
+        Width="1100" Height="880" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        FontFamily="Segoe UI" FontSize="14.5" Background="{Card}" Foreground="{Ink}">
   <Window.Resources>
 STYLES
   </Window.Resources>
-  <DockPanel Margin="22,18,22,16">
+  <DockPanel Margin="24,18,24,16">
+    <WrapPanel x:Name="HelpTabs" DockPanel.Dock="Top" Margin="0,0,0,14"/>
     <Button x:Name="HelpClose" DockPanel.Dock="Bottom" Content="Close" HorizontalAlignment="Right" MinWidth="80" Margin="0,14,0,0" IsCancel="True" IsDefault="True"/>
-    <ScrollViewer VerticalScrollBarVisibility="Auto"><TextBlock x:Name="HelpText" TextWrapping="Wrap" LineHeight="21" Margin="0,0,8,0"/></ScrollViewer>
+    <Border BorderBrush="{Line}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+      <ScrollViewer x:Name="HelpScroll" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="HelpHost" Margin="0,0,14,0" MaxWidth="880" HorizontalAlignment="Left"/></ScrollViewer>
+    </Border>
   </DockPanel>
 </Window>
 '@.Replace('STYLES', $script:Styles)
-    $w = New-XamlWindow $x $script:Window
+    $w = New-XamlWindow $x $Owner
     if ($script:Zoom -gt 1.01) { $w.Content.LayoutTransform = New-Object Windows.Media.ScaleTransform $script:Zoom, $script:Zoom; $w.Width *= $script:Zoom; $w.Height = [math]::Min($w.Height * $script:Zoom, [Windows.SystemParameters]::WorkArea.Height * 0.9) }
     $w.Title = "$script:AppName Help"
-    # Headings in bold: the lines written in capitals.
-    $tb = $w.FindName('HelpText')
+    $pages = [ordered]@{}
+    $name = ''
     foreach ($line in ($script:HelpText -split "`r?`n")) {
-        if ($tb.Inlines.Count) { $tb.Inlines.Add((New-Object Windows.Documents.LineBreak)) }
-        $run = New-Object Windows.Documents.Run $line
-        if ($line -cmatch '^[0-9. ]*[A-Z][A-Z ]+$') { $run.FontWeight = 'SemiBold'; $run.Foreground = Get-Brush 'Accent' }
-        $tb.Inlines.Add($run)
+        if ($line -match '^=== (.+)$') { $name = $Matches[1]; $pages[$name] = New-Object System.Collections.Generic.List[string]; continue }
+        if ($name) { $pages[$name].Add($line) }
     }
+    $state = @{ Window = $w; Pages = $pages; Host = $w.FindName('HelpHost'); Scroll = $w.FindName('HelpScroll'); Tabs = $w.FindName('HelpTabs'); Buttons = @{} }
+    $state.Show = {
+        param($st, [string]$Page)
+        $hostPanel = $st.Host
+        $hostPanel.Children.Clear()
+        foreach ($k in $st.Buttons.Keys) {
+            $b = $st.Buttons[$k]
+            if ($k -eq $Page) { $b.Style = $st.Window.FindResource('Accent') } else { $b.ClearValue([Windows.FrameworkElement]::StyleProperty) }
+        }
+        $title = New-Object Windows.Controls.TextBlock
+        $title.Text = $Page; $title.FontSize = 22; $title.FontWeight = 'SemiBold'; $title.Margin = '0,0,0,4'
+        [void]$hostPanel.Children.Add($title)
+        foreach ($line in $st.Pages[$Page]) {
+            if (-not $line.Trim()) { continue }
+            $tb = New-Object Windows.Controls.TextBlock
+            $tb.TextWrapping = 'Wrap'; $tb.LineHeight = 22
+            if ($line -match '^## (.+)$') {
+                $tb.Text = $Matches[1]; $tb.FontWeight = 'SemiBold'; $tb.FontSize = 16; $tb.Foreground = Get-Brush 'Accent'; $tb.Margin = '0,16,0,6'
+                [void]$hostPanel.Children.Add($tb); continue
+            }
+            $mark = ''
+            if ($line -match '^(\d+)\. (.+)$') { $mark = "$($Matches[1])."; $line = $Matches[2] }
+            elseif ($line -match '^- (.+)$') { $mark = [string][char]0x2022; $line = $Matches[1] }
+            if ($mark) {
+                $row = New-Object Windows.Controls.DockPanel
+                $row.Margin = '6,2,0,4'
+                $m = New-Object Windows.Controls.TextBlock
+                $m.Text = $mark; $m.Width = 26; $m.Foreground = Get-Brush 'Accent'; $m.FontWeight = 'SemiBold'; $m.LineHeight = 22
+                [Windows.Controls.DockPanel]::SetDock($m, 'Left')
+                $tb.Text = $line
+                [void]$row.Children.Add($m); [void]$row.Children.Add($tb)
+                [void]$hostPanel.Children.Add($row); continue
+            }
+            $tb.Text = $line; $tb.Margin = '0,0,0,6'
+            [void]$hostPanel.Children.Add($tb)
+        }
+        $st.Scroll.ScrollToTop()
+    }
+    foreach ($p in $pages.Keys) {
+        $b = New-Object Windows.Controls.Button
+        $b.Content = $p; $b.Margin = '0,0,8,8'; $b.MinWidth = 90; $b.Tag = @{ St = $state; Page = $p }
+        $b.Add_Click({ & $this.Tag.St.Show $this.Tag.St $this.Tag.Page })
+        $state.Buttons[$p] = $b
+        [void]$state.Tabs.Children.Add($b)
+    }
+    if (-not $pages.Contains($Topic)) { $Topic = @($pages.Keys)[0] }
+    & $state.Show $state $Topic
     $w.FindName('HelpClose').Add_Click({ [Windows.Window]::GetWindow($this).Close() })
     [void]$w.ShowDialog()
 }
