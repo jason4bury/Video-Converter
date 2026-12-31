@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.12] - 2026-12-31
+
+### Added
+- **Add from a list...** (beside Add folder...) adds the videos named in a list. A `.txt` list has one video on each line, such as `D:\Films\Film.mkv` (a folder on a line adds the whole folder). A `.csv` list, from Excel or anywhere else, can have the full paths in any column, or a Folder column and a Name column, so a report saved from Whole list... can be added back. Commas, semicolons or tabs between columns all work.
+- Dropping a `.csv` or `.txt` list onto the window does the same, and dropping a saved `.vclist` opens it.
+- A video named without a folder is looked for next to the list. Headings and lines that aren't videos are skipped. Any video that can't be found is named afterwards, and **Copy the missing list** puts them on the clipboard.
+
 ## [1.11] - 2026-12-27
 
 ### Changed

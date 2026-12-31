@@ -33,7 +33,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Video Converter v<version>".
 $script:AppName     = 'Video Converter'
-$script:AppVersion  = '1.11'
+$script:AppVersion  = '1.12'
 $script:Description = 'PowerShell/WPF tool for checking videos and converting them to play on a chosen TV or device with FFmpeg'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/Video-Converter'
@@ -292,7 +292,7 @@ $script:DefaultTarget = 'Sony BRAVIA XR-42A90K (2022)'
 function Get-AppSetting {
     $s = [ordered]@{
         Look = 'Light'; Target = $script:DefaultTarget; Quality = 'Balanced'; FileType = 'Auto'; VideoOut = 'Auto'
-        SaveTo = 'Beside'; OutFolder = ''; Originals = 'Keep'; Srt = $true; Gpu = $true; FFmpeg = ''; LastFolder = ''
+        SaveTo = 'Beside'; OutFolder = ''; Originals = 'Keep'; Srt = $true; Gpu = $true; FFmpeg = ''; LastFolder = ''; LastListFolder = ''
         SendMode = 'Off'; SendFolder = ''; Notify = $true
         CustomType = 'mp4'; CustomVideo = 'h264'; CustomSound = 'aac'; CustomSize = '2160'
     }
@@ -1411,7 +1411,12 @@ FFmpeg, which is free. If it isn't found, the app shows how to get it: press Ins
 ## 1. Pick what it should play on
 "Make them play on" at the top: the Sony BRAVIA XR-42A90K to begin with, or Samsung, LG, any 4K smart TV, an older HD TV, phones and tablets, Plex/Jellyfin/Emby, or My own choice (you pick the file type, picture, sound and largest size). The line under it says where that list comes from. Changing it checks every video again straight away.
 ## 2. Add videos
-Drop videos or whole folders onto the window, or use Add videos... and Add folder... (every folder inside it is searched too). Each video is checked with ffprobe and marked:
+Drop videos or whole folders onto the window, or use Add videos... and Add folder... (every folder inside it is searched too).
+Got a list of videos? Press Add from a list... (or drop the list onto the window). It can be:
+- a .txt file with one video on each line, such as D:\Films\Film.mkv (a folder on a line adds the whole folder)
+- a .csv file, from Excel or anywhere else, with the videos' full paths in any column; a Folder column and a Name column work too, so a report saved from Whole list... can be added back
+A video named without a folder is looked for next to the list. Headings and other lines that aren't videos are skipped, and any video that can't be found is named afterwards (Copy the missing list puts them on the clipboard).
+Each video is checked with ffprobe and marked:
 - Plays: it should play as it is. Nothing to do, unless you want it converted all the same (see Convert anyway on the Converting page).
 - Quick fix: only the file type changes (a new "box" for the same picture and sound). Takes seconds.
 - Sound fix: the picture is kept as it is and only the sound is converted. Takes a minute or two.
@@ -1629,6 +1634,7 @@ STYLES
             <Button x:Name="BtnMore" Content="Whole list..." ToolTip="Join, find duplicates, stats, reports, save or open the list, convert at a set time"/>
             <Button x:Name="BtnAddFiles" Content="Add videos..."/>
             <Button x:Name="BtnAddFolder" Content="Add folder..."/>
+            <Button x:Name="BtnAddList" Content="Add from a list..." ToolTip="Add the videos named in a CSV or TXT list (one path on each line, or a column of paths)"/>
             <Button x:Name="BtnConvert" Content="Convert" Style="{StaticResource Accent}" MinWidth="120" Margin="0" IsEnabled="False"/>
           </StackPanel>
           <StackPanel VerticalAlignment="Center">
@@ -1669,7 +1675,7 @@ STYLES
           <Grid>
             <StackPanel x:Name="PanelEmpty" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="40">
               <TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" FontSize="40" Foreground="{Soft}" HorizontalAlignment="Center"/>
-              <TextBlock x:Name="TxtEmpty" Foreground="{Soft}" FontSize="15" TextWrapping="Wrap" TextAlignment="Center" Margin="0,12,0,0" Text="Drop videos or folders here, or use Add videos... and Add folder..."/>
+              <TextBlock x:Name="TxtEmpty" Foreground="{Soft}" FontSize="15" TextWrapping="Wrap" TextAlignment="Center" Margin="0,12,0,0" Text="Drop videos, folders or a CSV/TXT list here, or use Add videos..., Add folder... and Add from a list..."/>
             </StackPanel>
             <ListBox x:Name="LstVideos" BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionMode="Extended"
                      VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
@@ -3534,6 +3540,115 @@ function Open-ListFile {
     Open-List $dlg.FileName
 }
 
+# --- Add from a list (CSV or TXT) -------------------------------------------------
+# A list made elsewhere: a .txt with one video (or folder) on each line, or a .csv (from Excel or this
+# app's own report) with the paths in any column. A row can also have the folder in one column and the
+# file name in another. Names with no folder are looked for next to the list file. Lines that aren't
+# videos (headings, notes) are skipped; videos that can't be found are named afterwards.
+$script:ListExt = @('.csv', '.txt', '.vclist')
+
+function Read-ListText([string]$Path) {
+    <# The list's text: UTF-8 (with or without a BOM) or, if it isn't valid UTF-8, the Windows code page Excel saves in. #>
+    $bytes = [IO.File]::ReadAllBytes($Path)
+    try { return (New-Object Text.UTF8Encoding($false, $true)).GetString($bytes).TrimStart([char]0xFEFF) }
+    catch { return [Text.Encoding]::Default.GetString($bytes) }
+}
+
+function Get-ListRows([string]$Path) {
+    <# Each row of the list as an array of cells. #>
+    $text = Read-ListText $Path
+    $rows = New-Object Collections.Generic.List[object]
+    if ([IO.Path]::GetExtension($Path) -ne '.csv') {
+        foreach ($line in ($text -split "`r?`n")) {
+            $l = $line.Trim()
+            if (-not $l -or $l.StartsWith('#')) { continue }
+            $rows.Add(@($l))
+        }
+        return ,$rows
+    }
+    $first = (($text -split "`r?`n") | Where-Object { $_.Trim() } | Select-Object -First 1) + ''
+    $delim = ',', ';', "`t" | Sort-Object { -($first.Split($_).Count) } | Select-Object -First 1
+    $parser = New-Object Microsoft.VisualBasic.FileIO.TextFieldParser (New-Object IO.StringReader $text)
+    try {
+        $parser.SetDelimiters([string]$delim); $parser.HasFieldsEnclosedInQuotes = $true; $parser.TrimWhiteSpace = $true
+        while (-not $parser.EndOfData) {
+            try { $cells = $parser.ReadFields() } catch { continue }    # a broken row is skipped; the rest still load
+            if ($cells) { $rows.Add(@($cells)) }
+        }
+    } finally { $parser.Close() }
+    return ,$rows
+}
+
+function Get-ListVideos([string]$Path) {
+    <# Paths the list names: Found (files or folders that are there) and Missing (ones that look like videos but aren't). #>
+    $base = [IO.Path]::GetDirectoryName($Path)
+    $found = New-Object Collections.Generic.List[string]; $missing = New-Object Collections.Generic.List[string]
+    $seen = New-Object 'Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+    $isVideo = { param($s) $script:VideoExt -contains ([IO.Path]::GetExtension($s) + '').ToLowerInvariant() }
+    foreach ($row in (Get-ListRows $Path)) {
+        $cells = @($row | ForEach-Object { ([string]$_).Trim().Trim('"').Trim() } | Where-Object { $_ -and $_.IndexOfAny([IO.Path]::GetInvalidPathChars()) -lt 0 })
+        $want = @()
+        foreach ($c in $cells) {
+            $rooted = try { [IO.Path]::IsPathRooted($c) -and ($c -match '^([a-zA-Z]:\\|\\\\)') } catch { $false }
+            if ($rooted -and (Test-Path -LiteralPath $c -PathType Container)) {
+                # a folder: with a file name beside it in the row, that file; on its own, the whole folder
+                $names = @($cells | Where-Object { $_ -ne $c -and (& $isVideo $_) -and -not [IO.Path]::IsPathRooted($_) })
+                if ($names.Count) { $want += @($names | ForEach-Object { Join-Path $c $_ }) } elseif ($cells.Count -eq 1) { $want += $c }
+            } elseif ($rooted -and ((& $isVideo $c) -or (Test-Path -LiteralPath $c -PathType Leaf))) { $want += $c }
+        }
+        if (-not $want.Count) {
+            # no full path in the row: a video name on its own is looked for next to the list
+            $want = @($cells | Where-Object { (& $isVideo $_) } | Select-Object -First 1 | ForEach-Object { Join-Path $base $_ })
+        }
+        foreach ($p in $want) {
+            if (-not $seen.Add($p)) { continue }
+            if (Test-Path -LiteralPath $p) { $found.Add($p) } else { $missing.Add($p) }
+        }
+    }
+    [pscustomobject]@{ Found = $found.ToArray(); Missing = $missing.ToArray() }
+}
+
+function Import-ListFile([string]$Path, [switch]$Ask) {
+    <# Adds the videos a .csv or .txt list names (a .vclist opens as a saved list). #>
+    if ([IO.Path]::GetExtension($Path).ToLowerInvariant() -eq '.vclist') { Open-List $Path; return }
+    $name = [IO.Path]::GetFileName($Path)
+    $got = Get-ListVideos $Path
+    if (-not $got.Found.Count -and -not $got.Missing.Count) {
+        [void](Show-AppMessage "No videos were found in $name.`n`nEach line (or a column of the CSV) should be a video's full path, such as D:\Films\Film.mkv, or a video's name if it's in the same folder as the list.")
+        return
+    }
+    if ($Ask -and $got.Found.Count -and $script:Items.Count -and (Show-AppMessage 'Add its videos to the ones already in the list, or start a new list with them?' -YesText 'Start a new list' -NoText 'Add them')) { $script:Items.Clear(); Update-Summary }
+    if ($got.Found.Count) {
+        $script:Settings.LastListFolder = [IO.Path]::GetDirectoryName($Path); Save-AppSetting
+        Add-Paths $got.Found
+    }
+    $n = $got.Found.Count
+    $msg = "Added from $($name): $n video$(if ($n -ne 1) { 's' }) being checked."
+    if ($got.Missing.Count) { $msg += " $($got.Missing.Count) couldn't be found." }
+    Set-Status $msg $(if ($got.Missing.Count) { 'Warn' } else { 'Good' })
+    Write-AppLog $msg
+    if ($got.Missing.Count) {
+        foreach ($m in $got.Missing) { Write-AppLog "  Not found: $m" }
+        $show = @($got.Missing | Select-Object -First 12 | ForEach-Object { "$script:Dot $_" })
+        if ($got.Missing.Count -gt 12) { $show += "...and $($got.Missing.Count - 12) more" }
+        $text = "$($got.Missing.Count) video$(if ($got.Missing.Count -ne 1) { 's' }) in $name couldn't be found, so $(if ($got.Missing.Count -ne 1) { 'they were' } else { 'it was' }) left out:`n`n" + ($show -join "`n")
+        if (Show-AppMessage $text -YesText 'Copy the missing list' -NoText 'OK') {
+            [Windows.Clipboard]::SetText(($got.Missing -join "`r`n"))
+            Set-Status "The $($got.Missing.Count) missing video$(if ($got.Missing.Count -ne 1) { 's are' } else { ' is' }) copied, ready to paste." 'Good'
+        }
+    }
+}
+
+function Select-ListFile {
+    $dlg = New-Object Microsoft.Win32.OpenFileDialog
+    $dlg.Title = 'Add videos from a list'
+    $dlg.Filter = 'Lists of videos (*.csv;*.txt)|*.csv;*.txt|All files (*.*)|*.*'
+    $start = if ($script:Settings.LastListFolder) { $script:Settings.LastListFolder } else { $script:Settings.LastFolder }
+    if ($start -and (Test-Path -LiteralPath $start)) { $dlg.InitialDirectory = $start }
+    if (-not $dlg.ShowDialog($script:Window)) { return }
+    Import-ListFile $dlg.FileName -Ask
+}
+
 # --- Convert at a set time ------------------------------------------------------
 function Select-StartTime {
     if ($script:Run) { return }
@@ -3759,7 +3874,7 @@ try {
     $icon = Get-AssetImage 'Video-Converter.ico'
     if ($icon) { $window.Icon = $icon }
     $ui = @{}
-    foreach ($n in 'BtnPause', 'BtnStop', 'BtnLook', 'BtnHelp', 'BtnAbout', 'TxtStatus', 'Progress', 'BtnAddFiles', 'BtnAddFolder', 'BtnConvert', 'TxtSummary',
+    foreach ($n in 'BtnPause', 'BtnStop', 'BtnLook', 'BtnHelp', 'BtnAbout', 'TxtStatus', 'Progress', 'BtnAddFiles', 'BtnAddFolder', 'BtnAddList', 'BtnConvert', 'TxtSummary',
                    'CmbTarget', 'TxtTargetNote', 'PanelNoFfmpeg', 'BtnInstall', 'BtnFindFfmpeg', 'BtnLookAgain', 'BtnRemove', 'BtnClear',
                    'PillAll', 'PillNeeds', 'PillPlays', 'PillDone', 'PanelEmpty', 'TxtEmpty', 'LstVideos',
                    'TxtNoPicture', 'ImgPreview', 'PrvBox', 'TxtPrvName', 'TxtPrvFacts', 'BtnPlay', 'BtnSample', 'BtnFolder', 'BtnUtils', 'BtnAnyway', 'TxtVerdict', 'TxtReasons', 'TxtStepsHead', 'TxtSteps',
@@ -3812,6 +3927,7 @@ try {
             Add-Paths $dlg.FileNames
         }
     } })
+    $ui.BtnAddList.Add_Click({ Invoke-Safely { Select-ListFile } })
     $ui.BtnAddFolder.Add_Click({ Invoke-Safely {
         $dlg = New-Object HomeTools.FolderDialog
         $dlg.Description = 'Choose a folder of videos. Every folder inside it is searched too.'
@@ -3823,7 +3939,14 @@ try {
         }
     } })
     $window.Add_DragOver({ param($s, $e) $e.Effects = if ($e.Data.GetDataPresent([Windows.DataFormats]::FileDrop)) { 'Copy' } else { 'None' }; $e.Handled = $true })
-    $window.Add_Drop({ param($s, $e) Invoke-Safely { if ($e.Data.GetDataPresent([Windows.DataFormats]::FileDrop)) { Add-Paths ([string[]]$e.Data.GetData([Windows.DataFormats]::FileDrop)) } } })
+    $window.Add_Drop({ param($s, $e) Invoke-Safely {
+        if (-not $e.Data.GetDataPresent([Windows.DataFormats]::FileDrop)) { return }
+        $dropped = [string[]]$e.Data.GetData([Windows.DataFormats]::FileDrop)
+        $lists = @($dropped | Where-Object { (Test-Path -LiteralPath $_ -PathType Leaf) -and $script:ListExt -contains [IO.Path]::GetExtension($_).ToLowerInvariant() })
+        $rest = @($dropped | Where-Object { $lists -notcontains $_ })
+        if ($rest.Count) { Add-Paths $rest }
+        foreach ($l in $lists) { Import-ListFile $l }
+    } })
 
     $ui.CmbTarget.Add_SelectionChanged({ Invoke-Safely { Read-Options } })
     foreach ($c in 'CmbQuality', 'CmbFileType', 'CmbVideo', 'CmbOriginals', 'CmbCType', 'CmbCVideo', 'CmbCSound', 'CmbCSize') { $ui[$c].Add_SelectionChanged({ Invoke-Safely { Read-Options } }) }

@@ -6,13 +6,13 @@
 
 Check which videos will play on your TV, phone or media server, and convert only the ones that won't.
 
-![Version](https://img.shields.io/badge/version-v1.11-blue) ![Platform](https://img.shields.io/badge/platform-Windows-0078D6) ![PowerShell](https://img.shields.io/badge/PowerShell-5.1-5391FE) ![Licence](https://img.shields.io/badge/licence-MIT-green) ![Last commit](https://img.shields.io/github/last-commit/jason4bury/Video-Converter)
+![Version](https://img.shields.io/badge/version-v1.12-blue) ![Platform](https://img.shields.io/badge/platform-Windows-0078D6) ![PowerShell](https://img.shields.io/badge/PowerShell-5.1-5391FE) ![Licence](https://img.shields.io/badge/licence-MIT-green) ![Last commit](https://img.shields.io/github/last-commit/jason4bury/Video-Converter)
 
 ## ✨ Features
 
 Video Converter is a PowerShell/WPF tool that uses FFmpeg to check your videos against what a TV or device plays, and fixes only what's wrong.
 
-- **Check first**: drop in videos or whole folders and each one is marked **Plays**, **Quick fix**, **Sound fix**, **Convert** or **Can't read**, with the reasons in plain words (".avi files aren't on its list", "DTS sound isn't on its list, so it may play with no sound", "10-bit H.264 hardly ever plays").
+- **Check first**: drop in videos, whole folders or a CSV/TXT list of videos and each one is marked **Plays**, **Quick fix**, **Sound fix**, **Convert** or **Can't read**, with the reasons in plain words (".avi files aren't on its list", "DTS sound isn't on its list, so it may play with no sound", "10-bit H.264 hardly ever plays").
 - **Pick what they should play on**: the Sony BRAVIA XR-42A90K (from Sony's own list for that TV) to begin with, or a Samsung or LG TV, any 4K smart TV, an older HD TV, phones and tablets, Plex/Jellyfin/Emby direct play, or your own choice of file type, picture format, sound and largest size.
 - **Convert only what's needed**: when the picture already plays it's copied across untouched (no quality lost, done in seconds) and only the sound or the file type changes. MP4 or MKV is chosen so the picture can be kept whenever possible. When the picture must be converted it becomes H.264, or HEVC for 4K and HDR.
 - **Keeps what matters**: every sound track and its language, subtitles (text ones in MP4 and MKV, picture ones in MKV), chapters and titles. Text subtitles can also be saved as `.srt` files beside the video, and subtitle files already beside the original go with it.
@@ -44,7 +44,7 @@ Video Converter is a PowerShell/WPF tool that uses FFmpeg to check your videos a
 
 ## 📦 Installation
 
-1. Download `Video-Converter-v1.11.zip` from the [latest release](../../releases/latest) and unzip it wherever you like to keep it.
+1. Download `Video-Converter-v1.12.zip` from the [latest release](../../releases/latest) and unzip it wherever you like to keep it.
 2. Double-click **Video Converter.cmd** in the unzipped folder. It makes a **Video Converter** shortcut there and in the Start menu, and starts the tool. From then on, use the shortcut, the Start menu or a pinned taskbar button.
 
 Nothing is installed and no Windows settings are changed. The shortcut runs the script with PowerShell's execution policy bypassed for that run only.
@@ -63,7 +63,7 @@ Double-click **Build.cmd** in the repo folder. It reads `build.json`, checks eve
 
 1. Start Video Converter. If FFmpeg isn't found, press **Install FFmpeg** (or **Choose ffmpeg.exe...**), then **Look again**.
 2. Under **Make them play on**, pick your TV or device. The line beside it says where its list comes from.
-3. Drop videos or folders onto the window, or use **Add videos...** and **Add folder...** (folders inside folders are searched too).
+3. Drop videos or folders onto the window, or use **Add videos...** and **Add folder...** (folders inside folders are searched too). Got a list? **Add from a list...** (or drop it on the window) adds the videos named in a `.txt` file (one path on each line) or a `.csv` file (paths in any column, or a Folder and a Name column).
 4. Click a video to see its picture, what's in it, why it won't play and what converting will do. **Try 20 seconds** to check the result first.
 5. For other jobs on one video (remove a sound track, trim, save the sound or subtitles, make it louder, turn it), click it and press **This video...**. For jobs on the whole list (join, duplicates, stats, report), press **Whole list...**.
 6. Set the quality, where the new files go and what happens to the originals on the right, then press **Convert**.
